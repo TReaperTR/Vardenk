@@ -1,0 +1,5 @@
+Vardenk v5.0.0 — Public Launch Release:
+- Added Zero-Knowledge E2EE Cloud Relay, same-Wi-Fi LAN sync, and password-protected .vardenk encrypted backup files.
+- Added Personal, Shop, and Hybrid onboarding personas plus Turkish/English localization foundation.
+- Added Terms of Use modal and privacy-safe anonymous diagnostics export.
+- Hardened Android local vault and SQLite sanitizer against relay/E2EE secret keys and verified 22/22 unit tests.

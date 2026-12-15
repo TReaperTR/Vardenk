@@ -1,0 +1,71 @@
+name: Hata Bildirimi
+description: Vardenk içinde karşılaştığınız bir hatayı veya beklenmeyen davranışı bildirin.
+title: "[Hata]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Hata bildirdiğiniz için teşekkürler.
+        **Gizlilik Uyarısı:** Lütfen bu forma asla gerçek bakiye, banka hesap numarası, GitHub tokenı, E2EE parolası, kurtarma anahtarı veya PIN kodu yazmayın. Güvenlik açığı bildirimi için `SECURITY.md` dosyasına bakın.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      description: Hatayı hangi platformda yaşadınız?
+      options:
+        - Windows Masaüstü (.exe)
+        - Android Uygulama (APK / Play Store)
+        - Web Tarayıcı / PWA (/app/)
+        - Sıfır-Bilgi Cloud Relay (cloud-relay/)
+        - macOS / Linux Masaüstü
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Vardenk Sürümü
+      description: Ayarlar > Genel altında görünen sürüm numarası (ör. 5.0.0)
+      placeholder: "5.0.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Sorunun Özeti
+      description: Ne olmasını bekliyordunuz ve gerçekte ne oldu?
+      placeholder: "Kısa ve net bir açıklama yazın..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Yeniden Üretim Adımları
+      description: Hatayı tekrar oluşturmak için izlediğiniz adımları sırayla yazın.
+      value: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Anonim Tanılama Paketi (İsteğe Bağlı)
+      description: Ayarlar > Genel > Destek & Tanılama > "Anonim Tanılama Kopyala" çıktısını buraya yapıştırabilirsiniz (finansal kayıt, token veya PIN içermez).
+      render: json
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy_check
+    attributes:
+      label: Gizlilik Kontrolü
+      options:
+        - label: Paylaştığım metin ve ekran görüntülerinde gerçek finans verisi, token, parola veya PIN bulunmadığını doğruladım.
+          required: true

@@ -1,0 +1,26 @@
+services:
+  vardenk-cloud-relay:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vardenk-cloud-relay
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+    ports:
+      - "${PORT:-8787}:8787"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8787"
+      DB_PATH: "/data/vardenk-relay.db"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-*}"
+      RATE_LIMIT_MAX: "${RATE_LIMIT_MAX:-120}"
+      TRUST_PROXY: "${TRUST_PROXY:-1}"
+    volumes:
+      - vardenk_relay_data:/data
+
+volumes:
+  vardenk_relay_data:

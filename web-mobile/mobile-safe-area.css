@@ -1,0 +1,2018 @@
+/* iOS & Android edge-to-edge safe-area inset & mobile UX handling for Vardenk */
+
+@layer overrides {
+
+html,
+body {
+  overscroll-behavior-y: contain;
+}
+
+html:has(body.bp-modal-open),
+body.bp-modal-open {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
+
+html.bp-keyboard-open #mobileBottomNav,
+html.bp-keyboard-open #scrollTopBtn {
+  display: none !important;
+}
+
+html.bp-keyboard-open #txModal > div,
+html.bp-keyboard-open #receiptModal > div,
+html.bp-keyboard-open #qrPairModal > div,
+html.bp-keyboard-open #onboardingModal > div,
+html.bp-keyboard-open #affordModal > div,
+html.bp-keyboard-open #dayEndCashModal > div,
+html.bp-keyboard-open #stmtImportModal > div,
+html.bp-keyboard-open #vardenkFileModal > div,
+html.bp-keyboard-open #termsModal > div,
+html.bp-keyboard-open #v7GoalSheetModal > div,
+html.bp-keyboard-open #profileToolsDrawer {
+  max-height: calc(min(var(--bp-vv-height, 92dvh), calc(100dvh - var(--bp-ime-height, 0px))) - 16px) !important;
+}
+
+html.bp-keyboard-open #txModalFooter,
+html.bp-keyboard-open #affordModalFooter,
+html.bp-keyboard-open #dayEndCashFooter,
+html.bp-keyboard-open #stmtImportFooter {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+
+#affordStickyVerdictBar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  background: color-mix(in srgb, var(--bg-surface-solid) 90%, transparent);
+}
+
+html.bp-keyboard-open #affordStickyVerdictBar {
+  padding-top: 0.375rem !important;
+  padding-bottom: 0.375rem !important;
+  gap: 0.375rem !important;
+}
+
+/* Mobile header */
+header.mobile-safe-top,
+.mobile-safe-top {
+  padding-top: max(0.75rem, max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+  padding-left: max(0.875rem, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+  padding-right: max(0.875rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+}
+
+/* Sidebar drawer */
+#sidebar {
+  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  padding-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+}
+
+/* Bottom navigation bar & active pill polish (Zümrüt Denge 2.0 frosted glass) */
+#mobileBottomNav {
+  min-height: 68px;
+  height: auto;
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  padding-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  padding-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  background: color-mix(in srgb, var(--bg-surface-solid) 84%, transparent) !important;
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-top: 1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent) !important;
+}
+
+#mobileBottomNav > div {
+  min-height: 68px;
+  height: auto;
+}
+
+#mobileBottomAddBtn > span {
+  box-shadow: 0 6px 20px -4px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 0 4px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+@supports not ((backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))) {
+  #mobileBottomNav,
+  #affordStickyVerdictBar {
+    background: var(--bg-surface-solid) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #mobileBottomNav,
+  #affordStickyVerdictBar {
+    background: var(--bg-surface-solid) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+#mobileBottomNav .mnav-ico {
+  border-radius: 9999px;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.16s ease, box-shadow 0.18s ease;
+}
+
+#mobileBottomNav .mnav-active .mnav-ico {
+  background: var(--accent-glow);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 28%, transparent);
+  transform: translateY(-1px);
+}
+
+#mobileBottomNav .mnav-active {
+  color: var(--accent) !important;
+  font-weight: 700;
+}
+
+/* Main view container: clear bottom nav + gesture inset on mobile, desktop untouched */
+@media (max-width: 1023px) {
+  #viewContainer {
+    padding-bottom: calc(6rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+    padding-left: max(1rem, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+    padding-right: max(1rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+  }
+
+  #scrollTopBtn {
+    bottom: calc(6rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+    right: max(0.5rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+  }
+}
+
+/* Modals & bottom sheets (#txModal, #receiptModal, #qrPairModal, #onboardingModal, #affordModal, #dayEndCashModal, #stmtImportModal, #vardenkFileModal, #termsModal, #v7GoalSheetModal) */
+#txModal,
+#receiptModal,
+#qrPairModal,
+#onboardingModal,
+#affordModal,
+#dayEndCashModal,
+#stmtImportModal,
+#vardenkFileModal,
+#termsModal,
+#v7GoalSheetModal {
+  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  padding-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
+  padding-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+}
+
+@media (max-width: 639px) {
+  #txModal > div,
+  #receiptModal > div,
+  #qrPairModal > div,
+  #onboardingModal > div,
+  #affordModal > div,
+  #dayEndCashModal > div,
+  #stmtImportModal > div,
+  #vardenkFileModal > div,
+  #termsModal > div,
+  #v7GoalSheetModal > div {
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    max-height: calc(min(var(--bp-vv-height, 92dvh), calc(100dvh - var(--bp-ime-height, 0px))) - 16px - max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+  }
+
+  #receiptModal > div,
+  #qrPairModal > div,
+  #onboardingModal > div,
+  #vardenkFileModal > div,
+  #termsModal > div,
+  #v7GoalSheetModal > div {
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  }
+
+  #txModal > div,
+  #affordModal > div,
+  #dayEndCashModal > div,
+  #stmtImportModal > div {
+    padding-bottom: 0 !important;
+  }
+
+  #txModalFooter,
+  #affordModalFooter,
+  #dayEndCashFooter,
+  #stmtImportFooter {
+    padding-bottom: max(0.875rem, max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+  }
+}
+
+@media (min-width: 640px) {
+  #txModal,
+  #receiptModal,
+  #qrPairModal,
+  #onboardingModal,
+  #affordModal,
+  #dayEndCashModal,
+  #stmtImportModal,
+  #vardenkFileModal,
+  #termsModal,
+  #v7GoalSheetModal {
+    padding-top: max(1rem, max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+    padding-bottom: max(1rem, max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+    padding-left: max(1rem, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+    padding-right: max(1rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+  }
+}
+
+/* Toast notifications */
+@media (max-width: 1023px) {
+  #toastContainer {
+    bottom: calc(5rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+  }
+}
+
+@media (min-width: 1024px) {
+  #toastContainer {
+    bottom: calc(1.25rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+  }
+}
+
+@media (max-width: 639px) {
+  #toastContainer {
+    left: max(1rem, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+    right: max(1rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+  }
+}
+
+@media (min-width: 640px) {
+  #toastContainer {
+    right: max(1.25rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+  }
+}
+
+/* PIN lock screen */
+#pinLockScreen {
+  padding-top: max(1rem, max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+  padding-bottom: max(1rem, max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+  padding-left: max(1rem, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+  padding-right: max(1rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+}
+
+/* Shared notification popover safe-area positioning */
+@media (max-width: 1023px) {
+  #notifPopover {
+    top: calc(4rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+    right: max(0.75rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+    left: auto;
+    max-width: calc(100vw - 1.5rem - max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)) - max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+    max-height: calc(100dvh - 10rem - max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)) - max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+    overflow-y: auto;
+  }
+}
+
+/* Subtle view switch micro-transition */
+@keyframes bpViewEnter {
+  from {
+    opacity: 0.96;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.bp-view-enter {
+  animation: bpViewEnter 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bp-view-enter {
+    animation: none !important;
+  }
+}
+
+body.reduce-motion .bp-view-enter {
+  animation: none !important;
+}
+
+/* v3.3.0 Veresiye ledger & Affordability modal mobile 390px overflow guards */
+#affordPresetStrip,
+#debtFilterTabs {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+#affordPresetStrip::-webkit-scrollbar,
+#debtFilterTabs::-webkit-scrollbar {
+  display: none;
+}
+
+#affordPresetStrip > button,
+#debtFilterTabs > button {
+  flex-shrink: 0;
+}
+
+#affordBudgetMeter,
+#dashVeresiyeCard {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 639px) {
+  #dashVeresiyeCard input,
+  #dashVeresiyeCard select,
+  #affordModal input,
+  #affordModal select,
+  #dashFreshStartCard input,
+  #dashFreshStartCard select,
+  #dayEndCashModal input,
+  #dayEndCashModal select,
+  #stmtImportModal input,
+  #stmtImportModal select {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #dashFreshStartCard,
+  #dayEndCashModal > div,
+  #stmtImportModal > div {
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  #dashVeresiyeCard .flex-wrap.shrink-0 {
+    flex-shrink: 1 !important;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #profileSwitcherBtn {
+    max-width: 11rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* v4.0.0 390px overflow guards & mobile touch targets (>= 40px) */
+#dashFreshStartCard,
+#dayEndCashModal,
+#stmtImportModal,
+#profileSwitcherBtn {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1023px) {
+  header button {
+    min-height: 40px;
+  }
+
+  .bp-stepper-btn,
+  .icon-del-btn,
+  #viewContainer [data-review-tx],
+  #viewContainer [data-dup-tx],
+  #viewContainer [data-edit-tx],
+  #viewContainer [data-del-tx],
+  #viewContainer [data-dash-review-tx] {
+    min-width: 40px;
+    min-height: 40px;
+  }
+
+  .bp-stepper-btn,
+  .icon-del-btn {
+    width: 40px;
+    height: 40px;
+  }
+
+  #txQuickAmtChips > button,
+  #txQuickMethodChips > button,
+  #affordQuickAmtChips > button,
+  #affordPresetStrip > button,
+  #debtFilterTabs > button {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 430px) {
+  header.mobile-safe-top {
+    gap: 0.375rem;
+  }
+
+  header button:not(#profileSwitcherBtn):not(#mobileQuickAddBtn):not(#mobilePrevMonthBtn):not(#mobileNextMonthBtn):not(#mobileJumpTodayBtn):not(#v8ProfileBadgeBtn):not(#v8MobileProfileBadgeBtn):not(#mobileProfileMenuBtn):not(#mobileNotifBtn) {
+    min-width: 36px;
+    min-height: 40px;
+  }
+
+  #mobilePrevMonthBtn,
+  #mobileNextMonthBtn {
+    min-width: 28px;
+    min-height: 36px;
+  }
+
+  #mobileMonthLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1024px) {
+  main {
+    scrollbar-gutter: stable;
+  }
+}
+
+#txModalBody,
+#affordModalBody,
+#dayEndSummaryBody {
+  scrollbar-gutter: stable;
+}
+
+/* v4.2.0 / v4.3.0 3B stage, KPI bento & container queries (390px overflow guards) */
+.bp-3d-stage,
+.bp-kpi-bento,
+.bp-bank-card-pro {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.bp-kpi-bento,
+.bp-bank-card-pro {
+  container-type: inline-size;
+}
+
+.bp-3d-stage img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+@media (max-width: 639px) {
+  .bp-3d-stage {
+    overflow: hidden;
+  }
+
+  .bp-kpi-bento {
+    overflow: hidden;
+  }
+}
+
+/* v4.4.0 Zümrüt Banka 2026: Horizontal accounts & cards rail, Papara action strip, utility dock, scroll-state headers & OKLAB hairline */
+#dashAccountsRailWrap {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#dashAccountsRail {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  box-sizing: border-box;
+}
+
+#dashAccountsRail:not(.hidden) {
+  display: flex;
+}
+
+#dashAccountsRail::-webkit-scrollbar {
+  display: none;
+}
+
+#dashAccountsRail .bp-bank-rail-card,
+.bp-bank-rail-card {
+  flex: 0 0 232px;
+  min-width: 0;
+  max-width: calc(100vw - 3rem);
+  scroll-snap-align: start;
+  box-sizing: border-box;
+}
+
+@media (min-width: 640px) {
+  #dashAccountsRail .bp-bank-rail-card,
+  .bp-bank-rail-card {
+    flex: 0 0 256px;
+    max-width: none;
+  }
+}
+
+#dashEverydayActions,
+#dashUtilityDock,
+#dashBalanceModeToggle {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#dashEverydayActions > button,
+#dashUtilityDock > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 639px) {
+  #dashAccountsRailWrap > div:first-child {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #dashEverydayActions {
+    gap: 0.5rem;
+  }
+
+  #dashEverydayActions > button {
+    min-height: 44px;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    overflow: hidden;
+  }
+
+  #dashEverydayActions > button span {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  #dashUtilityDock {
+    overflow-x: clip;
+  }
+
+  #dashUtilityDock #dashboardSyncVaultBar,
+  #dashUtilityDock button,
+  #dashUtilityDock a {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #dashBalanceModeToggle {
+    flex-wrap: nowrap;
+  }
+
+  #dashBalanceModeToggle > button {
+    min-height: 36px;
+    white-space: nowrap;
+  }
+}
+
+@supports (border-color: color-mix(in oklab, black, white)) {
+  #mobileBottomNav {
+    border-top: 1px solid color-mix(in oklab, var(--hairline, var(--border-subtle)) 88%, transparent) !important;
+  }
+
+  #mobileTopHeader,
+  #desktopTopbar {
+    border-bottom-color: color-mix(in oklab, var(--hairline, var(--border-subtle)) 86%, transparent);
+  }
+}
+
+@supports (container-type: scroll-state) {
+  #mobileTopHeader,
+  #desktopTopbar {
+    container-type: scroll-state;
+    container-name: topchrome;
+  }
+
+  @container topchrome scroll-state(stuck: top) {
+    #mobileTopHeader::before,
+    #desktopTopbar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: -1;
+      background: color-mix(in srgb, var(--bg-surface-solid) 86%, transparent);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      box-shadow: 0 8px 24px -18px rgba(0, 0, 0, 0.42);
+      border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 90%, transparent);
+      border-bottom-color: color-mix(in oklab, var(--hairline, var(--border-subtle)) 92%, transparent);
+    }
+  }
+}
+
+@supports not ((backdrop-filter: blur(18px)) or (-webkit-backdrop-filter: blur(18px))) {
+  #mobileTopHeader::before,
+  #desktopTopbar::before {
+    background: var(--bg-surface-solid) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #mobileTopHeader::before,
+  #desktopTopbar::before {
+    background: var(--bg-surface-solid) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* v4.5.0 Step-by-step banking wizards: 390x844 mobile guards, touch targets & keyboard compaction */
+.bp-wizard-shell,
+.bp-wizard-stepper,
+.bp-wizard-step-btn,
+.bp-wizard-step-panel,
+.bp-wizard-crumb,
+.bp-wizard-review-card,
+.bp-wizard-mode-toggle {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.bp-wizard-step-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bp-wizard-crumb,
+.bp-wizard-review-card {
+  overflow-wrap: anywhere;
+}
+
+.bp-wizard-review-card > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:where(.bp-wizard-shell, .bp-wizard-crumb, .bp-wizard-review-card) {
+  border-color: var(--border-subtle);
+}
+
+@supports (border-color: color-mix(in oklab, black, white)) {
+  :where(.bp-wizard-shell, .bp-wizard-crumb, .bp-wizard-review-card) {
+    border-color: color-mix(in oklab, var(--hairline, var(--border-subtle)) 90%, transparent);
+  }
+}
+
+@media (max-width: 640px) {
+  .bp-wizard-stepper {
+    gap: 0.25rem;
+    padding: 0.25rem;
+    overflow: hidden;
+  }
+
+  .bp-wizard-step-btn {
+    min-height: 40px;
+    flex: 1 1 0%;
+    padding: 0.375rem 0.4rem;
+    gap: 0.3rem;
+    justify-content: center;
+  }
+
+  .bp-wizard-step-num {
+    flex-shrink: 0;
+  }
+
+  .bp-wizard-step-label {
+    font-size: 0.72rem;
+    line-height: 1.2;
+  }
+
+  .bp-wizard-crumb {
+    min-height: 40px;
+    padding: 0.5rem 0.75rem;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .bp-wizard-review-card {
+    padding: 0.75rem;
+  }
+
+  .bp-wizard-mode-toggle {
+    min-height: 40px;
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  #txModalFooter,
+  #affordModalFooter,
+  #dayEndCashFooter,
+  #stmtImportFooter {
+    max-width: 100%;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+
+  #txModalFooter > div,
+  #affordModalFooter > div,
+  #dayEndCashFooter > div,
+  #stmtImportFooter > div {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  #txModalFooter button:not(.hidden),
+  #affordModalFooter button:not(.hidden),
+  #dayEndCashFooter button:not(.hidden),
+  #stmtImportFooter button:not(.hidden) {
+    min-height: 44px;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 400px) {
+  .bp-wizard-step-btn {
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+    gap: 0.25rem;
+  }
+
+  .bp-wizard-step-label {
+    font-size: 0.6875rem;
+  }
+}
+
+html.bp-keyboard-open .bp-wizard-shell {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  margin-bottom: 0.5rem;
+}
+
+html.bp-keyboard-open .bp-wizard-stepper {
+  padding: 0.1875rem;
+  gap: 0.25rem;
+}
+
+html.bp-keyboard-open .bp-wizard-step-btn {
+  min-height: 34px;
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+html.bp-keyboard-open .bp-wizard-step-label {
+  font-size: 0.6875rem;
+}
+
+html.bp-keyboard-open .bp-wizard-crumb {
+  min-height: 34px;
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+
+html.bp-keyboard-open #txModalFooter button:not(.hidden),
+html.bp-keyboard-open #affordModalFooter button:not(.hidden),
+html.bp-keyboard-open #dayEndCashFooter button:not(.hidden),
+html.bp-keyboard-open #stmtImportFooter button:not(.hidden) {
+  min-height: 40px;
+}
+
+/* v5.0.0 Public Launch: Multi-adapter sync hub, PWA install banner, encrypted file/terms modals, support card & persona cards (390x844 matte guards) */
+#syncConsumerHub,
+#syncConsumerPanelBody,
+#syncProviderTabs,
+#pwaInstallBanner,
+#publicSupportCard,
+#vardenkFileModal > div,
+#termsModal > div,
+[data-ob-persona] {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#syncProviderTabs {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+#syncProviderTabs::-webkit-scrollbar {
+  display: none;
+}
+
+#syncProviderTabs > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 40px;
+}
+
+:where(#pwaInstallBanner, #publicSupportCard, [data-ob-persona]) {
+  background: var(--mat-raised, var(--bg-surface-solid));
+  border-color: var(--hairline, var(--border-subtle));
+}
+
+#publicSupportCard,
+#vardenkFileModal > div,
+#termsModal > div {
+  overflow-wrap: anywhere;
+}
+
+[data-ob-persona] {
+  min-height: 52px;
+  text-align: left;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+@media (max-width: 640px) {
+  #syncConsumerHub input,
+  #syncConsumerHub select,
+  #syncConsumerHub button,
+  #vardenkFileModal input,
+  #vardenkFileModal select,
+  #vardenkFileModal button:not(.hidden),
+  #termsModal button:not(.hidden),
+  #publicSupportCard button:not(.hidden),
+  #pwaInstallBanner button:not(.hidden) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #vardenkFileModal button:not(.hidden),
+  #termsModal button:not(.hidden),
+  #publicSupportCard button:not(.hidden),
+  #pwaInstallBanner button:not(.hidden) {
+    min-height: 40px;
+  }
+
+  #pwaInstallBanner {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-left: max(0.875rem, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+    padding-right: max(0.875rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+  }
+
+  #publicSupportCard {
+    padding: 0.875rem;
+  }
+
+  [data-ob-persona] {
+    padding: 0.75rem;
+  }
+}
+
+html.bp-keyboard-open #pwaInstallBanner {
+  display: none !important;
+}
+
+/* v5.1.0 Simplified Advisor 3-step decision wizard, Loan/Wishlist 2-step wizards, segmented sub-tabs & collapsible tables (390x844 matte guards) */
+#advisorSubTabs,
+#planMonthlyModeTabs,
+#advisorPanelDecision,
+#advisorPanelHealth,
+#advisorPanelCalculators,
+#purchaseSimForm,
+#loanWizardShell,
+#addWishForm,
+#loanScheduleCollapse,
+#yearlyTableCollapse,
+#simHistoryDrawer,
+#planMonthlyDetailsPanel {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#advisorSubTabs,
+#planMonthlyModeTabs {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+#advisorSubTabs::-webkit-scrollbar,
+#planMonthlyModeTabs::-webkit-scrollbar {
+  display: none;
+}
+
+#advisorSubTabs > button,
+#planMonthlyModeTabs > button,
+#advisorOpenAffordModalBtn,
+#toggleLoanTableBtn,
+#toggleYearlyTableBtn,
+#simHistoryToggleBtn,
+#simQuestionsToggleBtn {
+  min-height: 40px;
+  max-width: 100%;
+}
+
+#advisorSubTabs > button,
+#planMonthlyModeTabs > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+:where(#loanScheduleCollapse, #yearlyTableCollapse, #simHistoryDrawer, #loanWizardShell) {
+  background: var(--mat-raised, var(--bg-surface-solid));
+  border-color: var(--hairline, var(--border-subtle));
+}
+
+#loanScheduleCollapse .overflow-x-auto,
+#yearlyTableCollapse .overflow-x-auto,
+#planMonthlyDetailsPanel .overflow-x-auto {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  #purchaseSimForm .bp-wizard-shell,
+  #purchaseSimForm .bp-wizard-stepper,
+  #purchaseSimForm .bp-wizard-step-btn,
+  #purchaseSimForm .bp-wizard-crumb,
+  #purchaseSimForm .bp-wizard-review-card,
+  #purchaseSimForm .bp-wizard-mode-toggle,
+  #loanWizardShell .bp-wizard-shell,
+  #loanWizardShell .bp-wizard-stepper,
+  #loanWizardShell .bp-wizard-step-btn,
+  #loanWizardShell .bp-wizard-crumb,
+  #loanWizardShell .bp-wizard-mode-toggle,
+  #addWishForm .bp-wizard-shell,
+  #addWishForm .bp-wizard-stepper,
+  #addWishForm .bp-wizard-step-btn,
+  #addWishForm .bp-wizard-crumb,
+  #addWishForm .bp-wizard-mode-toggle {
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  #purchaseSimForm input,
+  #purchaseSimForm select,
+  #purchaseSimForm button:not(.hidden),
+  #loanWizardShell input,
+  #loanWizardShell select,
+  #loanWizardShell button:not(.hidden),
+  #addWishForm input,
+  #addWishForm select,
+  #addWishForm button:not(.hidden) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #purchaseSimForm .bp-wizard-step-btn,
+  #loanWizardShell .bp-wizard-step-btn,
+  #addWishForm .bp-wizard-step-btn,
+  #purchaseSimForm button[type="submit"]:not(.hidden),
+  #purchaseSimForm #simWizardPrevBtn:not(.hidden),
+  #purchaseSimForm #simWizardNextBtn:not(.hidden),
+  #loanWizardShell button:not(.hidden),
+  #addWishForm button:not(.hidden) {
+    min-height: 40px;
+  }
+
+  #loanScheduleCollapse,
+  #yearlyTableCollapse,
+  #simHistoryDrawer,
+  #planMonthlyDetailsPanel {
+    overflow-x: clip;
+  }
+}
+
+/* v5.2.0 Garanti BBVA x Papara simplified Transactions ledger: 390x844 matte zero-overflow & >= 40px touch guards */
+#txTypeQuickTabs,
+#inlineQuickTxForm,
+#mobileTxFilterDrawer,
+.bp-stmt-list,
+.bp-tx-item {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#txTypeQuickTabs {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+#txTypeQuickTabs::-webkit-scrollbar {
+  display: none;
+}
+
+#txTypeQuickTabs > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 40px;
+}
+
+#txQuickAddToggleBtn,
+#txBulkModeToggleBtn,
+#txFilterToggleBtn,
+#openStmtImportBtn {
+  min-height: 40px;
+  max-width: 100%;
+}
+
+[data-tx-amt-trigger]:not(.hidden) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 40px;
+  max-width: 100%;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tx-inline-amt]:not(.hidden) {
+  min-height: 40px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+:where(#inlineQuickTxForm, #mobileTxFilterDrawer) {
+  background: var(--mat-raised, var(--bg-surface-solid));
+  border-color: var(--hairline, var(--border-subtle));
+}
+
+:where(.bp-stmt-list, .bp-tx-item) {
+  border-color: var(--hairline, var(--border-subtle));
+}
+
+@media (max-width: 640px) {
+  #txQuickAddToggleBtn,
+  #txBulkModeToggleBtn,
+  #txFilterToggleBtn,
+  #openStmtImportBtn,
+  #txModeListBtn,
+  #txModeCalBtn,
+  #txModeExcelBtn {
+    min-height: 40px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #inlineQuickTxForm,
+  #mobileTxFilterDrawer {
+    overflow-x: clip;
+  }
+
+  #inlineQuickTxForm input,
+  #inlineQuickTxForm select,
+  #inlineQuickTxForm button:not(.hidden),
+  #mobileTxFilterDrawer input,
+  #mobileTxFilterDrawer select,
+  #mobileTxFilterDrawer button:not(.hidden) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #inlineQuickTxForm button:not(.hidden),
+  #mobileTxFilterDrawer button:not(.hidden) {
+    min-height: 40px;
+  }
+
+  .bp-stmt-list {
+    overflow-x: clip;
+  }
+
+  .bp-tx-item {
+    gap: 0.625rem;
+  }
+
+  .bp-tx-item > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .bp-tx-item [data-open-receipt] {
+    min-width: 0;
+    max-width: 100%;
+    text-align: left;
+  }
+
+  [data-tx-amt-trigger]:not(.hidden) {
+    padding-left: 0.375rem;
+    padding-right: 0.375rem;
+  }
+}
+
+/* v6.0.0 A-Z Modern Web Platform: safe scroll-padding, coarse touch targets, forced-colors, hover-none actions & 390x844 simplified surface guards */
+html {
+  scroll-padding-top: calc(4.75rem + max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+  scroll-padding-bottom: calc(5.75rem + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+}
+
+@media (min-width: 1024px) {
+  html {
+    scroll-padding-top: 5.25rem;
+    scroll-padding-bottom: 2rem;
+  }
+}
+
+#cardsSubTabs,
+#settingsSubTabs,
+[data-cards-panel],
+.bp-disclosure,
+.bp-h-scroll-fade,
+#localDbVaultCard,
+#smartLimitsBox,
+#advancedDataToolsBox,
+#addBillForm,
+#addCatForm {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#cardsSubTabs,
+#settingsSubTabs,
+.bp-h-scroll-fade {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+#cardsSubTabs::-webkit-scrollbar,
+#settingsSubTabs::-webkit-scrollbar {
+  display: none;
+}
+
+#cardsSubTabs > button,
+#settingsSubTabs > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+  min-height: 40px;
+}
+
+:where(.bp-disclosure) {
+  border-color: var(--hairline, var(--border-subtle));
+}
+
+.bp-disclosure > summary {
+  min-height: 40px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bp-skip-link:focus,
+.bp-skip-link:focus-visible {
+  top: max(0.5rem, max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+  left: max(0.5rem, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+  max-width: calc(100vw - 1rem);
+  z-index: 9999;
+}
+
+.bp-tx-actions {
+  max-width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  [data-cards-panel],
+  .bp-disclosure,
+  #localDbVaultCard,
+  #smartLimitsBox,
+  #advancedDataToolsBox,
+  #addBillForm,
+  #addCatForm {
+    overflow-x: clip;
+  }
+
+  .bp-disclosure input,
+  .bp-disclosure select,
+  .bp-disclosure textarea,
+  .bp-disclosure button:not(.hidden),
+  #localDbVaultCard input,
+  #localDbVaultCard select,
+  #localDbVaultCard button:not(.hidden),
+  #smartLimitsBox input,
+  #smartLimitsBox select,
+  #smartLimitsBox button:not(.hidden),
+  #advancedDataToolsBox input,
+  #advancedDataToolsBox select,
+  #advancedDataToolsBox button:not(.hidden),
+  #addBillForm input,
+  #addBillForm select,
+  #addBillForm button:not(.hidden),
+  #addCatForm input,
+  #addCatForm select,
+  #addCatForm button:not(.hidden) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .bp-disclosure button:not(.hidden),
+  #localDbVaultCard button:not(.hidden),
+  #smartLimitsBox button:not(.hidden),
+  #advancedDataToolsBox button:not(.hidden),
+  #addBillForm button:not(.hidden),
+  #addCatForm button:not(.hidden) {
+    min-height: 40px;
+  }
+
+  .bp-tx-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (pointer: coarse) {
+  #mobileBottomNav button,
+  #cardsSubTabs > button,
+  #settingsSubTabs > button,
+  #advisorSubTabs > button,
+  #planMonthlyModeTabs > button,
+  #txTypeQuickTabs > button,
+  #syncProviderTabs > button,
+  .bp-seg-tabs > button,
+  .bp-wizard-step-btn,
+  .bp-disclosure > summary,
+  [data-tx-amt-trigger]:not(.hidden) {
+    min-height: 48px;
+  }
+
+  #mobileBottomNav button {
+    min-width: 0;
+  }
+
+  .bp-tx-actions button:not(.hidden),
+  #viewContainer [data-review-tx]:not(.hidden),
+  #viewContainer [data-dup-tx]:not(.hidden),
+  #viewContainer [data-edit-tx]:not(.hidden),
+  #viewContainer [data-del-tx]:not(.hidden) {
+    min-width: 48px;
+    min-height: 48px;
+  }
+}
+
+@media (hover: none) {
+  .bp-tx-actions,
+  .bp-tx-item .bp-tx-actions {
+    opacity: 1 !important;
+    pointer-events: auto;
+  }
+}
+
+@media (forced-colors: active) {
+  #mobileBottomNav,
+  #mobileTopHeader,
+  #desktopTopbar,
+  #affordStickyVerdictBar,
+  #pwaInstallBanner,
+  .bp-disclosure,
+  .bp-wizard-shell,
+  .bp-wizard-crumb,
+  .bp-wizard-review-card,
+  .bp-stmt-list,
+  .bp-tx-item {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: ButtonBorder !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    forced-color-adjust: auto;
+  }
+
+  #mobileBottomNav .mnav-active,
+  .bp-seg-tab[aria-selected="true"],
+  #cardsSubTabs > button[aria-selected="true"],
+  #settingsSubTabs > button[aria-selected="true"],
+  #advisorSubTabs > button[aria-selected="true"],
+  #txTypeQuickTabs > button[aria-selected="true"],
+  #planMonthlyModeTabs > button[aria-selected="true"],
+  #syncProviderTabs > button[aria-selected="true"] {
+    border: 2px solid Highlight !important;
+    color: Highlight !important;
+  }
+
+  .bp-skip-link:focus,
+  .bp-skip-link:focus-visible,
+  :focus-visible {
+    outline: 2px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}
+
+/* v7.0.0 "Tek Bakista Sade Finans": 4+1 calm mobile shell, card carousel, budget rings, spend pace, pending notif, 2-tap fast categories, profile drawer & goal sheet */
+#v7CardCarousel,
+#v7CardCarouselDots,
+#v7BudgetRingsRail,
+#v7MiniMarketsRow,
+#v7SpendPaceCard,
+#v7IncomeRemainStrip,
+#v7MonthlyBudgetCard,
+#v7MonthSummaryCard,
+#v7PendingNotifBar,
+#v7SelectedCardPanel,
+#v7SavingsUnifiedCard,
+#v7NetWorthCard,
+#v7GoalsSection,
+#txFastSheet,
+#txFastCategoryList,
+#profileToolsDrawer,
+#v7GoalSheetModal > div {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#v7CardCarousel {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+#v7CardCarousel::-webkit-scrollbar,
+#v7BudgetRingsRail::-webkit-scrollbar,
+#v7MiniMarketsRow::-webkit-scrollbar {
+  display: none;
+}
+
+#v7CardCarousel > * {
+  scroll-snap-align: center;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#v7CardCarouselDots {
+  flex-wrap: wrap;
+}
+
+#v7BudgetRingsRail {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+#v7BudgetRingsRail > * {
+  flex-shrink: 0;
+  scroll-snap-align: start;
+}
+
+#v7MiniMarketsRow {
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+#v7MiniMarketsRow > * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#v7SpendPaceCard svg,
+#v7MiniMarketsRow svg {
+  max-width: 100%;
+  height: auto;
+}
+
+#v7PendingNotifBar,
+#v7MonthSummaryCard,
+#v7SelectedCardPanel,
+#v7SavingsUnifiedCard,
+#v7NetWorthCard,
+#v7GoalsSection {
+  overflow-wrap: anywhere;
+}
+
+:where(#v7SpendPaceCard, #v7MonthSummaryCard, #v7PendingNotifBar, #v7SelectedCardPanel, #v7SavingsUnifiedCard, #v7NetWorthCard, #profileToolsDrawer, #v7GoalSheetModal > div) {
+  border-color: var(--border-subtle);
+}
+
+@supports (border-color: color-mix(in oklab, black, white)) {
+  :where(#v7SpendPaceCard, #v7MonthSummaryCard, #v7PendingNotifBar, #v7SelectedCardPanel, #v7SavingsUnifiedCard, #v7NetWorthCard, #profileToolsDrawer, #v7GoalSheetModal > div) {
+    border-color: color-mix(in oklab, var(--hairline, var(--border-subtle)) 90%, transparent);
+  }
+}
+
+#txFastCategoryList > button,
+#txFastCategoryList [data-fast-cat] {
+  min-height: 44px;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+#profileToolsDrawer {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1023px) {
+  #profileToolsDrawer {
+    max-width: calc(100vw - 1rem - max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)) - max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+    max-height: calc(min(var(--bp-vv-height, 88dvh), calc(100dvh - var(--bp-ime-height, 0px))) - 1rem - max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px)));
+    padding-bottom: max(0.875rem, max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)));
+  }
+}
+
+@media (min-width: 1024px) {
+  #profileToolsDrawer {
+    max-height: calc(100dvh - 5rem);
+  }
+}
+
+@media (max-width: 640px) {
+  #mobileTopHeader > * {
+    min-width: 0;
+  }
+
+  #v7SpendPaceCard,
+  #v7MonthSummaryCard,
+  #v7PendingNotifBar,
+  #v7IncomeRemainStrip,
+  #v7MonthlyBudgetCard,
+  #v7SelectedCardPanel,
+  #v7SavingsUnifiedCard,
+  #v7NetWorthCard,
+  #v7GoalsSection {
+    overflow-x: clip;
+  }
+
+  #v7MonthSummaryCard .overflow-x-auto,
+  #v7SelectedCardPanel .overflow-x-auto,
+  #v7SavingsUnifiedCard .overflow-x-auto {
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #v7PendingNotifBar {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  #v7PendingNotifBar button:not(.hidden),
+  #profileToolsDrawer button:not(.hidden),
+  #v7GoalSheetModal button:not(.hidden),
+  #v7SelectedCardPanel button:not(.hidden) {
+    min-height: 40px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #v7GoalSheetModal input,
+  #v7GoalSheetModal select,
+  #profileToolsDrawer input,
+  #profileToolsDrawer select,
+  #txFastSheet input,
+  #txFastSheet select {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (forced-colors: active) {
+  #v7SpendPaceCard,
+  #v7MonthSummaryCard,
+  #v7PendingNotifBar,
+  #v7SelectedCardPanel,
+  #v7SavingsUnifiedCard,
+  #v7NetWorthCard,
+  #profileToolsDrawer,
+  #v7GoalSheetModal > div,
+  #v8PersonaHeroStrip,
+  #v8SafeSpendHero,
+  #v8UpcomingBillsCard,
+  #v8ShopActionBar,
+  #v8ShopVeresiyeCard,
+  #v8ActiveGoalDashCard,
+  #v8PersonalReceivablesStrip,
+  #v8QuickBudgetPopover,
+  [popover] {
+    background: Canvas !important;
+    color: CanvasText !important;
+    border-color: ButtonBorder !important;
+    forced-color-adjust: auto;
+  }
+}
+
+/* v8.0.0 "Herkes Icin 2026 & Modern Cekirdek": WCAG AAA fontScale, Popover/Anchor API & 390px matte guards */
+html[data-font-scale="normal"] {
+  font-size: 16px;
+}
+
+html[data-font-scale="large"] {
+  font-size: 18.5px;
+}
+
+html[data-font-scale="xlarge"] {
+  font-size: 21.5px;
+}
+
+input,
+select,
+textarea {
+  font-size: max(16px, 1rem);
+}
+
+[popover] {
+  max-width: calc(100vw - 1rem - max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)) - max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+  max-height: calc(min(var(--bp-vv-height, 86dvh), calc(100dvh - var(--bp-ime-height, 0px))) - 1.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--text-main);
+  background: var(--mat-floating, var(--bg-surface-solid));
+  border: 1px solid var(--border-subtle);
+  box-sizing: border-box;
+}
+
+@supports (border-color: color-mix(in oklab, black, white)) {
+  [popover] {
+    border-color: color-mix(in oklab, var(--hairline, var(--border-subtle)) 92%, transparent);
+  }
+}
+
+[popover]::backdrop {
+  background: rgba(6, 8, 14, 0.36);
+}
+
+#v8QuickBudgetPopover[popover] {
+  width: min(22rem, calc(100vw - 1.5rem));
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  min-width: min(17rem, calc(100vw - 24px));
+  box-sizing: border-box;
+}
+
+@supports (anchor-name: --a) and (position-area: block-end) {
+  #v8QuickBudgetPopover[popover] {
+    position-anchor: --v8-budget-anchor;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-inline, flip-block, flip-inline flip-block;
+    inset: auto;
+    transform: none;
+    margin-block: 0.375rem;
+  }
+}
+
+#v8DashAddBillBtn {
+  white-space: normal;
+  text-align: center;
+  max-width: 100%;
+}
+
+#v8PersonaHeroStrip,
+#v8SafeSpendHero,
+#v8UpcomingBillsCard,
+#v8ShopActionBar,
+#v8ShopVeresiyeCard,
+#v8ActiveGoalDashCard,
+#v8PersonalReceivablesStrip,
+#v8ProfileBadgeBtn,
+#v8MobileProfileBadgeBtn,
+#v8QuickFontBar,
+#txFastQuickChips,
+#txFastMethodStrip,
+#txFastSplitStrip,
+#txFastIncomeChips,
+#v8FontScaleBar,
+#v8SettingsFontScaleBar,
+#v8DrawerPersonaGrid {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+#v8PersonaHeroStrip,
+#v8SafeSpendHero,
+#v8UpcomingBillsCard,
+#v8ShopActionBar,
+#v8ShopVeresiyeCard,
+#v8ActiveGoalDashCard,
+#v8PersonalReceivablesStrip,
+#v8QuickBudgetPopover {
+  overflow-wrap: anywhere;
+}
+
+:where(#v8PersonaHeroStrip, #v8SafeSpendHero, #v8UpcomingBillsCard, #v8ShopActionBar, #v8ShopVeresiyeCard, #v8ActiveGoalDashCard, #v8PersonalReceivablesStrip, #v8QuickBudgetPopover) {
+  background: var(--mat-base, var(--bg-surface-solid));
+  border-color: var(--border-subtle);
+}
+
+@supports (border-color: color-mix(in oklab, black, white)) {
+  :where(#v8PersonaHeroStrip, #v8SafeSpendHero, #v8UpcomingBillsCard, #v8ShopActionBar, #v8ShopVeresiyeCard, #v8ActiveGoalDashCard, #v8PersonalReceivablesStrip, #v8QuickBudgetPopover) {
+    border-color: color-mix(in oklab, var(--hairline, var(--border-subtle)) 90%, transparent);
+  }
+}
+
+.v7-ring-chip {
+  min-width: 6.75rem;
+  width: auto;
+}
+
+#v8FontScaleBar button,
+#v8SettingsFontScaleBar button,
+#v8QuickFontBar button {
+  white-space: normal;
+  line-height: 1.15;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+#v8QuickFontBar {
+  flex-wrap: wrap;
+}
+
+#mobileTopHeader {
+  max-width: 100%;
+  overflow-x: clip;
+  box-sizing: border-box;
+}
+
+#mobileHeaderTitle {
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+#v8MobileProfileBadgeBtn,
+#mobileCloudSyncBtn,
+#mobileProfileMenuBtn,
+#mobileMonthBadge {
+  font-size: clamp(11px, 0.72rem, 13.5px);
+  line-height: 1.15;
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+#v8SafeSpendHero [role="group"]:has([data-font-scale-btn]),
+#v8SafeSpendHero div:has(> [data-font-scale-btn]) {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-width: 0;
+}
+
+#v8SafeSpendHero [role="group"]:has([data-font-scale-btn]) > span {
+  font-size: clamp(11px, 0.72rem, 13.5px);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+#v8SafeSpendHero [data-font-scale-btn] {
+  white-space: nowrap;
+  font-size: clamp(11px, 0.72rem, 13.5px);
+  padding-inline: 0.55rem;
+  flex-shrink: 0;
+}
+
+#mobileProfileMenuBtn > span:not(#mobileAvatarInitial):not(.v7-avatar-dot) {
+  font-size: clamp(11px, 0.72rem, 13.5px);
+  line-height: 1.15;
+}
+
+#mobileMonthLabel {
+  font-size: clamp(11px, 0.72rem, 13.5px);
+}
+
+#txFastQuickChips,
+#txFastMethodStrip,
+#txFastIncomeChips {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+#txFastQuickChips::-webkit-scrollbar,
+#txFastMethodStrip::-webkit-scrollbar,
+#txFastIncomeChips::-webkit-scrollbar {
+  display: none;
+}
+
+#txFastQuickChips > button,
+#txFastMethodStrip > button,
+#txFastIncomeChips > button {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+#txFastSplitStrip {
+  flex-wrap: wrap;
+}
+
+#v8ProfileBadgeBtn {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  #v8PersonaHeroStrip,
+  #v8SafeSpendHero,
+  #v8UpcomingBillsCard,
+  #v8ShopActionBar,
+  #v8ShopVeresiyeCard,
+  #v8ActiveGoalDashCard,
+  #v8PersonalReceivablesStrip {
+    overflow-x: clip;
+  }
+
+  #v8ProfileBadgeBtn {
+    max-width: 6.75rem;
+    min-height: 36px;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+
+  #v8PersonaHeroStrip button:not(.hidden),
+  #v8QuickFontBar button:not(.hidden),
+  #v8SafeSpendHero button:not(.hidden),
+  #v8UpcomingBillsCard button:not(.hidden),
+  [data-toggle-bill],
+  #v8ShopActionBar button:not(.hidden),
+  #v8ShopVeresiyeCard button:not(.hidden),
+  #v8ActiveGoalDashCard button:not(.hidden),
+  #v8PersonalReceivablesStrip button:not(.hidden),
+  #v8QuickBudgetPopover button:not(.hidden),
+  #v8FontScaleBar button:not(.hidden),
+  #v8SettingsFontScaleBar button:not(.hidden),
+  #v8DrawerPersonaGrid button:not(.hidden) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #v8PersonaHeroStrip input,
+  #v8PersonaHeroStrip select,
+  #v8ShopVeresiyeCard input,
+  #v8ShopVeresiyeCard select,
+  #v8PersonalReceivablesStrip input,
+  #v8PersonalReceivablesStrip select,
+  #v8QuickBudgetPopover input,
+  #v8QuickBudgetPopover select {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) and (hover: hover) {
+  #v8PersonaHeroStrip button:not(.hidden),
+  #v8QuickFontBar button:not(.hidden),
+  #v8SafeSpendHero button:not(.hidden),
+  #v8UpcomingBillsCard button:not(.hidden),
+  [data-toggle-bill],
+  #v8ShopActionBar button:not(.hidden),
+  #v8ShopVeresiyeCard button:not(.hidden),
+  #v8ActiveGoalDashCard button:not(.hidden),
+  #v8PersonalReceivablesStrip button:not(.hidden),
+  #v8QuickBudgetPopover button:not(.hidden),
+  #v8FontScaleBar button:not(.hidden),
+  #v8SettingsFontScaleBar button:not(.hidden),
+  #v8DrawerPersonaGrid button:not(.hidden) {
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 430px) {
+  #mobileTopHeader {
+    padding-left: max(0.5rem, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+    padding-right: max(0.5rem, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+    gap: 0.25rem;
+  }
+
+  #mobileTopHeader > div {
+    min-width: 0;
+  }
+
+  #mobileTopHeader > div:nth-of-type(2) {
+    flex-shrink: 1;
+    min-width: 0;
+    padding-left: 3px;
+    padding-right: 3px;
+    gap: 1px;
+  }
+
+  #mobileTopHeader label {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  #mobileBrandLogo {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  #mobileHeaderTitle {
+    font-size: clamp(11px, 0.72rem, 13.5px);
+    min-width: clamp(56px, 3.75rem, 64px);
+    flex: 1 1 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: normal;
+    overflow-wrap: normal;
+  }
+
+  #v8MobileProfileBadgeBtn,
+  #mobileCloudSyncBtn,
+  #mobileProfileMenuBtn,
+  #mobileMonthBadge {
+    font-size: clamp(11px, 0.72rem, 13.5px);
+    padding-left: 5px;
+    padding-right: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
+  #v8MobileProfileBadgeBtn {
+    max-width: 5.25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  #mobileAvatarInitial {
+    width: 22px;
+    height: 22px;
+    font-size: 11px;
+    flex-shrink: 0;
+  }
+
+  #mobileNotifBtn {
+    width: 30px;
+    height: 30px;
+    min-width: 30px;
+  }
+
+  #mobilePrevMonthBtn,
+  #mobileNextMonthBtn {
+    width: 20px;
+    min-width: 20px;
+  }
+
+  #mobileMonthLabel {
+    font-size: clamp(11px, 0.72rem, 13.5px);
+    max-width: 5.25rem;
+  }
+
+  #mobileJumpTodayBtn {
+    font-size: clamp(10.5px, 0.68rem, 12px);
+    padding: 2px 5px;
+    min-width: 0;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  #mobileTopHeader:has(#mobileJumpTodayBtn:not(.hidden)) #mobileHeaderTitle {
+    display: none;
+  }
+
+  #mobileTopHeader:has(#mobileJumpTodayBtn:not(.hidden)) #mobileMonthLabel {
+    max-width: 58px;
+  }
+
+  #mobileTopHeader:has(#mobileJumpTodayBtn:not(.hidden)) #v8MobileProfileBadgeBtn {
+    max-width: 4.5rem;
+  }
+}
+
+html[data-font-scale="xlarge"] #mobileTopHeader {
+  padding-left: max(6px, max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px)));
+  padding-right: max(6px, max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px)));
+  gap: 3px;
+}
+
+html[data-font-scale="xlarge"] #mobileHeaderTitle {
+  font-size: clamp(11px, 0.62rem, 13px);
+  min-width: 0;
+}
+
+html[data-font-scale="xlarge"] #v8MobileProfileBadgeBtn,
+html[data-font-scale="xlarge"] #mobileCloudSyncBtn,
+html[data-font-scale="xlarge"] #mobileProfileMenuBtn,
+html[data-font-scale="xlarge"] #mobileMonthBadge,
+html[data-font-scale="xlarge"] #mobileMonthLabel {
+  font-size: clamp(11px, 0.62rem, 13px);
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+html[data-font-scale="xlarge"] #mobileTopHeader:has(#mobileJumpTodayBtn:not(.hidden)) #mobileMonthLabel {
+  max-width: 54px;
+}
+
+html[data-font-scale="xlarge"] #mobileBottomNav > div {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+
+html[data-font-scale="xlarge"] #mobileBottomNav [data-mnav] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+html[data-font-scale="xlarge"] #mobileBottomNav [data-mnav] span:not(.mnav-ico) {
+  font-size: clamp(10.5px, 0.65rem, 12.5px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  display: block;
+}
+
+@media (max-width: 430px) {
+  html[data-font-scale="xlarge"] #v8UpcomingBillsCard div:has(> div > [data-v8-pay-bill-id]) {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: 0.5rem;
+  }
+
+  html[data-font-scale="xlarge"] #v8UpcomingBillsCard div:has(> div > [data-v8-pay-bill-id]) > div:first-child {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  html[data-font-scale="xlarge"] #v8UpcomingBillsCard div:has(> div > [data-v8-pay-bill-id]) > div:first-child > div {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-font-scale="xlarge"] #v8UpcomingBillsCard div:has(> [data-v8-pay-bill-id]) {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+/* Final WCAG AAA coarse touch-target rules (placed last in @layer overrides so 48px always wins on touch devices) */
+@media (pointer: coarse) {
+  #mobileProfileMenuBtn,
+  #v8MobileProfileBadgeBtn,
+  #txFastCategoryList > button,
+  #txFastCategoryList [data-fast-cat],
+  #v7PendingNotifBar button:not(.hidden),
+  #profileToolsDrawer button:not(.hidden),
+  #v7GoalSheetModal button:not(.hidden),
+  #v7GoalsSection [data-goal-quick-add],
+  #v7GoalsSection button:not(.hidden),
+  #obNextStepBtn,
+  #obPrevStepBtn,
+  #obFinishCleanBtn,
+  #obSkipBtn,
+  #onboardingModal [data-ob-persona],
+  #v8PersonalReceivablesStrip button:not(.hidden),
+  #v8PersonaHeroStrip button:not(.hidden),
+  #v8QuickFontBar button:not(.hidden),
+  #v8SafeSpendHero button:not(.hidden),
+  #v8UpcomingBillsCard button:not(.hidden),
+  [data-toggle-bill],
+  #v8ShopActionBar button:not(.hidden),
+  #v8ShopVeresiyeCard button:not(.hidden),
+  #v8ActiveGoalDashCard button:not(.hidden),
+  #v8FontScaleBar button:not(.hidden),
+  #v8SettingsFontScaleBar button:not(.hidden),
+  #v8DrawerPersonaGrid button:not(.hidden),
+  #txFastQuickChips button:not(.hidden),
+  #txFastMethodStrip button:not(.hidden),
+  #txFastSplitStrip button:not(.hidden),
+  #txFastIncomeChips button:not(.hidden),
+  #v8QuickBudgetPopover button:not(.hidden) {
+    min-height: 48px;
+  }
+
+  #mobileProfileMenuBtn,
+  #v8MobileProfileBadgeBtn {
+    min-height: 48px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  #v7GoalSheetModal [data-goal-icon],
+  #v7GoalSheetModal [data-goal-color] {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
+  #v7CardCarouselDots > button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+}

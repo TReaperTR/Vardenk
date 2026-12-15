@@ -1,0 +1,30 @@
+Vardenk; bireysel bütçenizi ve küçük işletme (esnaf) kasanızı tek dengede yönetmenizi sağlayan reklamsız, çevrimdışı ve yüzde 100 yerel öncelikli finans uygulamasıdır. Zorunlu üyelik, izleyici veya merkezi veri toplama yoktur.
+
+NEDEN VARDENK?
+
+- Adım Adım Bankacılık Sihirbazları ve Zümrüt Banka Tasarımı:
+  Gelir ve gider ekleme, alım kararı, banka ekstresi aktarımı, gün sonu kasa, kredi kartı ve taksit formları ferah adım adım sihirbazlara bölünmüştür. İleri ve geri geçerken veriniz korunur; isterseniz tek dokunuşla Tümünü Göster moduna geçebilirsiniz. Net Varlık / Cebimdeki Nakit geçişi, yatay Hesaplarım & Kartlarım şeridi ve 6 tema tek ekrandadır.
+
+- Bunu Alabilir miyim? (Canlı Karar Kadranı & Peşinat Hesabı):
+  Peşin ve taksitli alımı gerçek nakdinize ve aylık bütçe kalanınıza göre yan yana kıyaslayın. Canlı karar kadranı, hazır kişisel/esnaf şablonları ve yüzde 0-50 peşinat seçenekleriyle saniyeler içinde net tablo görün.
+
+- Veresiye Defteri ve Gün Sonu Kasa (Z-Özet):
+  Bireysel bütçe ile İşletme (Esnaf) profilini ayrı tutun. Tek dokunuşla alacak veya borç kaydı açın; kısmi veya tam tahsilatları ödeme tarihçesi ve cüzdan bağıyla çift sayım olmadan kaydedin. Gün sonunda Nakit, POS, Havale ve veresiye toplamlarını sayılan kasanızla karşılaştırıp yazdırılabilir Z-özet alın.
+
+- Sıfır-Bilgi Eşitleme Seçenekleri ve Parolalı .vardenk Yedekleme:
+  Tüm verileriniz önce cihazınızdaki artımlı SQLite veritabanında ve izinsiz Downloads/Vardenk-Yedekler kasasında saklanır. Cihazlar arası geçiş için üç özgür yol sunar:
+  1. Parolalı .vardenk şifreli yedek dosyası (AES-256-GCM) ile her platformda çevrimdışı taşıma.
+  2. Aynı Wi-Fi üzerinde yerel ağ (LAN) eşitlemesi.
+  3. İsteğe bağlı Sıfır-Bilgi E2EE Cloud Relay veya kişisel GitHub Gist eşitlemesi (kurtarma anahtarlı uçtan uca şifreleme; sunucu verinizi okuyamaz).
+
+- Akıllı Banka Ekstresi (.csv / .xlsx), Dekont Paylaşımı ve 15 sn Hızlı İşlem:
+  Banka ekstrelerini mükerrer korumalı aktarın; Android'de başka uygulamalardan dekont metni veya görseli paylaşarak işlem ekranını otomatik doldurun. "450 Migros" gibi tek satırla 15 saniyede kayıt ekleyin; 36 Türk bankası, 62+ marka, Türkçe aksansız hızlı arama ve 8 sayfalı Excel/CSV dışa aktarma her zaman elinizin altındadır.
+
+- Gerçek Kart Ekstresi, Zarf Bütçe, Çoklu Döviz ve Widget'lar:
+  Kesim gününe göre cari/gelecek ekstre takibi, ay sonu devreden zarf bütçe, TRY/USD/EUR/GBP/Altın cüzdanları, canlı kur motoru, tuzlu PBKDF2 PIN + parmak izi kilidi, 2x1 / 4x2 ana ekran widget'ları ve Hızlı Ayarlar döşemesi tek uygulamada.
+
+İZİN ŞEFFAFLIĞI
+- Kamera (İsteğe Bağlı): Yalnızca eşleştirme QR kodunu yerel okutmak veya kendi işlemlerinize cihaz içi fiş fotoğrafı eklemek için kullanılır; sunucuya yüklenmez.
+- Bildirim Erişimi (İsteğe Bağlı): Yalnızca cihaz içi banka bildirim ayrıştırma (OTP filtreli) için kullanılır; veriler geliştirici sunucularına gönderilmez.
+- Biyometri (İsteğe Bağlı): Yalnızca cihaz içi kilit açma için kullanılır.
+- Depolama İzni Yok: SQLite veritabanı ve Downloads/Vardenk-Yedekler yedek kasası ek depolama izni istemeden çalışır.

@@ -1,0 +1,4 @@
+Vardenk v6.0.0 — Modern Web Platform & Calm Banking:
+- Streamlined Cards, Calendar, Categories, and Settings with segmented sub-tabs and smooth native disclosure panels.
+- Upgraded to OKLab color mixing, high-contrast accessibility, IME-safe keyboard handling, and smoother interaction responsiveness.
+- Updated Android runtime metadata to v6.0.0 (versionCode 25) with 22/22 unit tests verified.

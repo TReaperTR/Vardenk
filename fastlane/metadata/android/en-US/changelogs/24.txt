@@ -1,0 +1,4 @@
+Vardenk v5.2.0 — Clean Bank-Statement Transactions:
+- Streamlined the Transactions view with instant All / Expense / Income quick tabs and unified clean hairline bank-statement rows.
+- Tucked inline quick-entry and advanced filters into on-demand collapsible drawers and added tap-to-edit amounts directly in the list.
+- Updated Android runtime metadata to v5.2.0 (versionCode 24) with 22/22 unit tests verified.

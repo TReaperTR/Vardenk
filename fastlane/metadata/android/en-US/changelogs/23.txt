@@ -1,0 +1,4 @@
+Vardenk v5.1.0 — Streamlined Purchase Check & Guided Decision:
+- Redesigned Can I Afford This? into a calmer 3-step decision wizard showing a clear verdict first, with detailed comparison and projection tables tucked into expandable panels.
+- Improved cash, installment, and down-payment readability across compact mobile screens with zero horizontal overflow.
+- Updated Android runtime metadata to v5.1.0 (versionCode 23) with 22/22 unit tests verified.

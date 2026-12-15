@@ -1,0 +1,4 @@
+Vardenk v7.0.0 — Tek Bakışta Sade Finans:
+- 4+1 sakin gezinme (Özet, İşlemler, +, Kartlar, Birikim), 3 öğeli sade üst bar ve tek dokunuşta açılan Profil/Araçlar çekmecesi eklendi.
+- Kümülatif harcama hızı grafiği, kategori bütçe halkaları, 2 dokunuşta hızlı kayıt, kaydırılabilir kart karuseli, Birikim/Hedefler ekranı ve yeni Gece İndigo teması eklendi.
+- Android altyapısı v7.0.0 (versionCode 26) ile güncellendi ve 22/22 birim testi doğrulandı.

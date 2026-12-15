@@ -1,0 +1,39 @@
+appId: com.butcepro.desktop
+productName: Vardenk
+executableName: Vardenk
+npmRebuild: false
+compression: maximum
+electronLanguages:
+  - tr
+  - en-US
+directories:
+  output: dist/store
+  buildResources: build
+asar: true
+files:
+  - desktop/**/*
+  - www/**/*
+  - web-mobile/icons/**/*
+  - package.json
+  - "!node_modules/**/*"
+  - "!**/node_modules/**/*"
+  - "!build/**/*"
+afterPack: scripts/desktop-after-pack.cjs
+win:
+  icon: web-mobile/icons/butcepro.ico
+  signAndEditExecutable: false
+  requestedExecutionLevel: asInvoker
+  target:
+    - target: appx
+      arch:
+        - x64
+appx:
+  applicationId: Vardenk
+  displayName: Vardenk
+  publisherDisplayName: Vardenk
+  backgroundColor: "#090B10"
+  languages:
+    - tr-TR
+    - en-US
+  showNameOnTiles: true
+  artifactName: Vardenk-Store-${version}-${arch}.${ext}

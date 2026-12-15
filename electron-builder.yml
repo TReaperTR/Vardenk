@@ -1,0 +1,61 @@
+appId: com.butcepro.desktop
+productName: Vardenk
+executableName: Vardenk
+npmRebuild: false
+compression: maximum
+electronLanguages:
+  - tr
+  - en-US
+directories:
+  output: dist/desktop
+asar: true
+files:
+  - desktop/**/*
+  - www/**/*
+  - web-mobile/icons/**/*
+  - package.json
+  - "!node_modules/**/*"
+  - "!**/node_modules/**/*"
+afterPack: scripts/desktop-after-pack.cjs
+win:
+  icon: web-mobile/icons/butcepro.ico
+  signAndEditExecutable: false
+  requestedExecutionLevel: asInvoker
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+nsis:
+  artifactName: Vardenk-Setup-${version}.${ext}
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false
+  shortcutName: Vardenk
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+portable:
+  artifactName: Vardenk-${version}-Portable.${ext}
+mac:
+  category: public.app-category.finance
+  icon: web-mobile/icons/icon-512.png
+  target:
+    - target: dmg
+      arch:
+        - x64
+        - arm64
+  artifactName: Vardenk-${version}-${arch}.${ext}
+linux:
+  category: Finance
+  icon: web-mobile/icons/icon-512.png
+  target:
+    - target: AppImage
+      arch:
+        - x64
+    - target: deb
+      arch:
+        - x64
+  artifactName: Vardenk-${version}-${arch}.${ext}

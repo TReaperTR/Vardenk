@@ -1,0 +1,30 @@
+Vardenk is an ad-free, offline-first personal finance and small-shop cash ledger built to keep income, expenses, debts, and assets in one clear balance. No mandatory accounts, no trackers, and no central server collecting your financial records.
+
+WHY VARDENK?
+
+- Step-by-Step Banking Wizards and Calm Studio Interface:
+  Transaction entry, purchase affordability checks, bank statement imports, end-of-day cash close, credit card setup, and installment forms are organized into guided steps. Move freely forward and back without losing input, or switch to Show All with one tap. Toggle instantly between Net Worth and Cash on Hand, swipe your Accounts & Cards rail, and pick from 6 themes.
+
+- Can I Afford This? (Live Decision Compass & Down Payment Calculator):
+  Compare paying in cash versus installments against your real cash balance and remaining monthly budget. Use ready personal and shop templates, 0-50 percent down payment options, and a live decision gauge to decide in seconds.
+
+- Debt & Credit Ledger and End-of-Day Cash Close (Z-Summary):
+  Keep your Personal budget and Business (Shop) register strictly isolated. Record receivables and payables in one tap, log partial or full settlements linked directly to your wallet with full payment history and Undo protection, and reconcile Cash, POS, and Wire totals against your counted register for a printable Z-Summary.
+
+- Zero-Knowledge Sync Options and Encrypted .vardenk Backups:
+  Your data stays first in an on-device incremental SQLite database and a permission-free Downloads/Vardenk-Yedekler backup vault. Choose how to move or sync across devices:
+  1. Password-protected .vardenk encrypted backup files (AES-256-GCM) for offline transfer across desktop and mobile.
+  2. Same-Wi-Fi local network (LAN) sync directly between your devices.
+  3. Optional Zero-Knowledge E2EE Cloud Relay or personal GitHub Gist sync with end-to-end encryption and recovery keys so no server can read your ledger.
+
+- Smart Bank Statement Import (.csv / .xlsx), Receipt Sharing & 15-Second Entry:
+  Import bank statements with duplicate protection, or share receipt text and photos directly from other Android apps to pre-fill a transaction. Log entries in seconds with natural quick input, accent-insensitive SQLite FTS4 search across 10,000+ records, and 8-sheet Excel/CSV export.
+
+- Credit Card Billing Cycles, Envelope Rollover, Multi-Currency & Widgets:
+  Track current and next statement cycles by cutoff day, roll over unused envelope budgets, manage TRY/USD/EUR/GBP/Gold wallets with live rates, lock the app with salted PBKDF2 PIN and biometrics, and check daily safe spend from 2x1 or 4x2 home screen widgets and Quick Settings Tile.
+
+PERMISSION TRANSPARENCY
+- Camera (Optional): Used strictly on-device to scan device-pairing QR codes or attach local receipt photos to your own entries (never uploaded to developer servers).
+- Notification Access (Optional): Used strictly on-device to parse bank transaction notifications with OTP filtering; data stays local.
+- Biometrics (Optional): Used strictly for local app unlock.
+- No Storage Permission Required: Local SQLite and Downloads/Vardenk-Yedekler backups work without requesting external storage permissions.

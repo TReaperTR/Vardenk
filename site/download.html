@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090B10" id="metaThemeColor" />
+  <meta name="description" content="Vardenk v{{VERSION}} indirme merkezi — Windows Setup ve Portable, winget, Android APK, iOS/macOS PWA kurulum rehberi ve SHA-256 doğrulama." />
+  <link rel="canonical" href="{{PUBLIC_WEB_URL}}download.html" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23111827'/%3E%3Cpath d='M32 48h34l21.9 54-27.8 7z' fill='%2310B981'/%3E%3Cpath d='M126 48l34-10-21.6 51.4-32.5 8.1z' fill='%2334D399'/%3E%3Cpath d='M64.7 118.8L92 112l4 10 5-12.2 32.2-8.1L112 152H80z' fill='%2310B981'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./app/vendor/fonts.css" />
+  <title>Vardenk İndir — Windows, Android, iOS &amp; Web</title>
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('vardenk_site_theme');
+        var csMeta = document.querySelector('meta[name="color-scheme"]');
+        var tcMeta = document.getElementById('metaThemeColor');
+        var scheme = saved === 'light' || saved === 'dark' ? saved : 'light dark';
+        if (csMeta) csMeta.setAttribute('content', scheme);
+        var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+        var isLight = scheme === 'light' || (scheme === 'light dark' && prefersLight);
+        if (tcMeta) tcMeta.setAttribute('content', isLight ? '#F6F8FA' : '#090B10');
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      accent-color: var(--accent);
+      --canvas: #090B10;
+      --mat-base: #10141D;
+      --mat-raised: #161C28;
+      --mat-subtle: #1C2434;
+      --hairline: #232C3E;
+      --hairline-strong: #313E56;
+      --text: #F3F5FA;
+      --muted: #94A3B8;
+      --accent: #10B981;
+      --accent-hover: #059669;
+      --accent-text: #34D399;
+      --accent-tint: rgba(16, 185, 129, 0.12);
+      --accent-border: rgba(52, 211, 153, 0.34);
+      --badge-bg: #111827;
+      --badge-v1: #10B981;
+      --badge-v2: #34D399;
+      --header-bg: rgba(9, 11, 16, 0.92);
+
+      &:has(> head > meta[name="color-scheme"][content="dark"]) {
+        color-scheme: dark;
+      }
+
+      &:has(> head > meta[name="color-scheme"][content="light"]) {
+        color-scheme: light;
+      }
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --canvas: #F6F8FA;
+        --mat-base: #FFFFFF;
+        --mat-raised: #F9FAFB;
+        --mat-subtle: #F1F5F9;
+        --hairline: #E2E8F0;
+        --hairline-strong: #CBD5E1;
+        --text: #0F172A;
+        --muted: #475569;
+        --accent: #059669;
+        --accent-hover: #047857;
+        --accent-text: #047857;
+        --accent-tint: rgba(5, 150, 105, 0.1);
+        --accent-border: rgba(5, 150, 105, 0.32);
+        --badge-bg: #10B981;
+        --badge-v1: #FFFFFF;
+        --badge-v2: #ECFDF5;
+        --header-bg: rgba(246, 248, 250, 0.94);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --canvas: light-dark(#F6F8FA, #090B10);
+        --mat-base: light-dark(#FFFFFF, #10141D);
+        --mat-raised: light-dark(#F9FAFB, #161C28);
+        --mat-subtle: light-dark(#F1F5F9, #1C2434);
+        --hairline: light-dark(#E2E8F0, #232C3E);
+        --hairline-strong: light-dark(#CBD5E1, #313E56);
+        --text: light-dark(#0F172A, #F3F5FA);
+        --muted: light-dark(#475569, #94A3B8);
+        --accent: light-dark(#059669, #10B981);
+        --accent-hover: light-dark(#047857, #059669);
+        --accent-text: light-dark(#047857, #34D399);
+        --accent-tint: light-dark(rgba(5, 150, 105, 0.1), rgba(16, 185, 129, 0.12));
+        --accent-border: light-dark(rgba(5, 150, 105, 0.32), rgba(52, 211, 153, 0.34));
+        --badge-bg: light-dark(#10B981, #111827);
+        --badge-v1: light-dark(#FFFFFF, #10B981);
+        --badge-v2: light-dark(#ECFDF5, #34D399);
+        --header-bg: light-dark(rgba(246, 248, 250, 0.94), rgba(9, 11, 16, 0.92));
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scrollbar-gutter: stable; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    p, li { text-wrap: pretty; }
+    a { color: inherit; }
+    :where(a, code) { overflow-wrap: anywhere; }
+    :where(a, button, summary, input, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    #main-content:focus { outline: none; }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    .skip-link:focus-visible,
+    .skip-link:focus {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 68px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--badge-bg);
+      border: 1px solid var(--accent-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-v1 { fill: var(--badge-v1); }
+    .brand-v2 { fill: var(--badge-v2); }
+    .brand-sub { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted); line-height: 1.1; }
+    .site-nav { display: flex; align-items: center; gap: 22px; }
+    .site-nav a { text-decoration: none; font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+    .site-nav a:hover, .site-nav a.active { color: var(--text); }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #FFFFFF; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-secondary { background: var(--mat-raised); color: var(--text); border-color: var(--hairline-strong); }
+    .btn-secondary:hover { background: var(--mat-subtle); border-color: var(--accent-border); }
+    .btn-sm { padding: 8px 13px; font-size: 0.84rem; }
+
+    .theme-toggle {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+      background: var(--mat-base);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .page-hero {
+      padding: 48px 0 36px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .release-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--accent-tint);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .page-hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(1.75rem, 3.6vw, 2.55rem);
+      line-height: 1.15;
+    }
+    .page-hero p {
+      margin: 0;
+      color: var(--muted);
+      max-width: 64ch;
+      font-size: 0.98rem;
+    }
+    .detected-banner {
+      margin-top: 20px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      background: var(--mat-base);
+      border: 1px solid var(--accent-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    .section { padding: 42px 0; border-bottom: 1px solid var(--hairline); }
+
+    .download-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .dl-card {
+      background: var(--mat-base);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      position: relative;
+    }
+    .dl-card.is-recommended {
+      border-color: var(--accent);
+      background: var(--mat-raised);
+    }
+
+    .dl-card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .dl-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .dl-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+      background: var(--accent-tint);
+      border: 1px solid var(--accent-border);
+      color: var(--accent-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dl-card h2 {
+      margin: 0;
+      font-size: 1.18rem;
+    }
+    .dl-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .rec-badge {
+      display: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 0.75rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .dl-card.is-recommended .rec-badge {
+      display: inline-flex;
+    }
+
+    .dl-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.91rem;
+    }
+
+    .dl-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .cmd-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--mat-subtle);
+      border: 1px solid var(--hairline);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.83rem;
+      color: var(--text);
+      overflow-x: auto;
+    }
+    .cmd-box code {
+      background: none;
+      padding: 0;
+      color: inherit;
+      white-space: nowrap;
+    }
+    .copy-btn {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--mat-base);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover {
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+    }
+
+    .step-list {
+      margin: 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+      display: grid;
+      gap: 6px;
+    }
+    .step-list strong { color: var(--text); }
+
+    .note-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--mat-subtle);
+      border: 1px solid var(--hairline);
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .note-box strong { color: var(--text); }
+
+    .sac-box {
+      padding: 16px 16px;
+      border-radius: 12px;
+      background: var(--mat-base);
+      border: 1px solid var(--accent-border);
+      display: grid;
+      gap: 10px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .sac-box-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+    .sac-box-head svg {
+      color: var(--accent-text);
+      flex-shrink: 0;
+    }
+    .sac-box p {
+      margin: 0;
+      line-height: 1.55;
+    }
+    .sac-box strong { color: var(--text); }
+    .sac-box a.inline-link {
+      color: var(--accent-text);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .sac-box a.inline-link:hover {
+      text-decoration: underline;
+    }
+    .sac-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .sha-card {
+      background: var(--mat-base);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 24px;
+      display: grid;
+      gap: 16px;
+    }
+    .sha-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .sha-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .site-footer { padding: 36px 0 48px; color: var(--muted); font-size: 0.86rem; }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px 22px; }
+    .footer-links a { text-decoration: none; color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+
+    .copy-toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 90;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--mat-raised);
+      border: 1px solid var(--accent-border);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .copy-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .copy-toast { transition: none; }
+    }
+
+    @media (max-width: 860px) {
+      .download-grid, .sha-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .site-nav { display: none; }
+      .copy-toast { left: 16px; right: 16px; text-align: center; }
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --canvas: Canvas;
+        --mat-base: Canvas;
+        --mat-raised: Canvas;
+        --mat-subtle: Canvas;
+        --hairline: ButtonBorder;
+        --hairline-strong: ButtonBorder;
+        --text: CanvasText;
+        --muted: CanvasText;
+        --accent: Highlight;
+        --accent-hover: Highlight;
+        --accent-text: LinkText;
+        --accent-border: Highlight;
+      }
+      .btn, .dl-card, .sac-box, .note-box, .cmd-box, .sha-card, .detected-banner, .copy-btn, .copy-toast, .theme-toggle, .site-header {
+        border: 1px solid ButtonBorder;
+      }
+      .btn-primary {
+        background: ButtonFace;
+        color: ButtonText;
+        border: 2px solid Highlight;
+      }
+      .site-nav a.active {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      :where(a, button):focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">İçeriğe geç</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./index.html" aria-label="Vardenk Ana Sayfa">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 192 192" fill="none">
+            <path class="brand-v1" d="M 32,48 L 66,48 L 87.9,102.0 L 60.1,109.0 Z" />
+            <path class="brand-v2" d="M 126,48 L 160,38 L 138.4,89.4 L 105.9,97.5 Z" />
+            <path class="brand-v1" d="M 64.7,118.8 L 92.0,112.0 L 96,122 L 101.0,109.8 L 133.2,101.7 L 112,152 L 80,152 Z" />
+          </svg>
+        </span>
+        <span>
+          Vardenk
+          <span class="brand-sub">İndirme Merkezi</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="Ana menü">
+        <a href="./index.html">Ana Sayfa</a>
+        <a href="./download.html" class="active">İndir</a>
+        <a href="./support.html">Destek</a>
+        <a href="./privacy.html">Gizlilik</a>
+        <a href="./terms.html">Koşullar</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Tema değiştir">
+          <svg id="themeIconDark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconLight" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <a class="btn btn-primary btn-sm" href="./app/">Tarayıcıda Aç</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-hero">
+      <div class="container">
+        <div class="release-bar" id="releaseMetaPill">
+          <span>Güncel Sürüm: <strong id="releaseVersionLabel">v{{VERSION}}</strong></span>
+          <span>·</span>
+          <span id="releaseSourceLabel">Herkes İçin 2026 &amp; Modern Çekirdek · GitHub Releases</span>
+        </div>
+        <h1>Vardenk'i cihazınıza indirin.</h1>
+        <p>
+          6 Türkçe kullanım modu (Emekli/65+ Büyük Yazı, Esnaf/Bakkal Tezgâh &amp; Veresiye, Ev Ekonomisi &amp; Çeyrek Altın, Üniversiteli Günlük Pay &amp; Ortak Böl, Genç/Harçlık Kumbara, Bireysel), gerçek <code>.xlsx</code> Excel raporu ve modern 2026 çekirdek tüm platformlarda aynı yerel SQLite ve sıfır-bilgi şifreleme sözleşmesiyle gelir.
+        </p>
+
+        <div class="detected-banner" id="detectedBanner">
+          <div>
+            <strong id="detectedOsTitle">Cihazınız için önerilen sürüm hazırlanıyor...</strong>
+            <div style="font-size:0.84rem; color:var(--muted)" id="detectedOsHint">Tüm indirme paketleri aşağıda listelenmiştir.</div>
+          </div>
+          <a class="btn btn-primary btn-sm" id="detectedPrimaryCta" href="./app/">Tarayıcıda Başla</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="download-grid">
+          <!-- Windows -->
+          <article class="dl-card" id="windows" data-platform="windows">
+            <div class="dl-card-head">
+              <div class="dl-title-wrap">
+                <div class="dl-icon" aria-hidden="true">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="1"></rect><rect x="13" y="3" width="8" height="8" rx="1"></rect><rect x="3" y="13" width="8" height="8" rx="1"></rect><rect x="13" y="13" width="8" height="8" rx="1"></rect></svg>
+                </div>
+                <div>
+                  <h2>Windows 10 / 11 (x64)</h2>
+                  <div class="dl-sub">Kurulum (.exe), Taşınabilir &amp; winget</div>
+                </div>
+              </div>
+              <span class="rec-badge">Cihazınız İçin Önerilen</span>
+            </div>
+
+            <p class="dl-desc">
+              Yerel <code>SQLite</code> defteri, <code>Belgelerim/Vardenk-Yedekler</code> otomatik yedek kasası, Aynı Wi-Fi LAN eşitleme sunucusu ve SHA-256 doğrulamalı güncelleme denetimiyle gelir.
+            </p>
+
+            <div class="dl-actions">
+              <a class="btn btn-primary" id="winSetupLink" href="https://github.com/{{GITHUB_REPO}}/releases/download/v{{VERSION}}/Vardenk-Setup-{{VERSION}}.exe" rel="noopener noreferrer">
+                Vardenk-Setup-{{VERSION}}.exe
+              </a>
+              <a class="btn btn-secondary" id="winPortableLink" href="https://github.com/{{GITHUB_REPO}}/releases/download/v{{VERSION}}/Vardenk-{{VERSION}}-Portable.exe" rel="noopener noreferrer">
+                Vardenk-{{VERSION}}-Portable.exe
+              </a>
+              <a class="btn btn-secondary" id="winStoreAppxLink" href="https://github.com/{{GITHUB_REPO}}/releases/download/v{{VERSION}}/Vardenk-Store-{{VERSION}}-x64.appx" rel="noopener noreferrer">
+                Store (.appx)
+              </a>
+            </div>
+
+            <div>
+              <div class="sha-label">Windows Paket Yöneticisi (winget)</div>
+              <div class="cmd-box">
+                <code id="wingetCmd">winget install Vardenk.Vardenk</code>
+                <button class="copy-btn" type="button" command="--copy" commandfor="wingetCmd" data-copy="winget install Vardenk.Vardenk">Kopyala</button>
+              </div>
+            </div>
+
+            <div class="note-box">
+              <strong>SmartScreen Notu:</strong> Klasik mavi Windows SmartScreen uyarısı görürseniz <strong>Ek bilgi -&gt; Yine de çalıştır</strong> seçeneğini kullanmadan önce aşağıdaki <code>SHA256SUMS.txt</code> ile dosya bütünlüğünü doğrulayın.
+            </div>
+
+            <div class="sac-box" id="win11-sac-box" role="region" aria-label="Windows 11 Akıllı Uygulama Denetimi Çözümü">
+              <div class="sac-box-head">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                <span>Windows 11 Akıllı Uygulama Denetimi (Smart App Control) Engeli?</span>
+              </div>
+              <p>
+                Windows 11'de Akıllı Uygulama Denetimi açıksa ticari sertifikası olmayan <code>.exe</code> kurulumlarında <strong>"Yayımcısı doğrulanamadığı için engellendi"</strong> uyarısı çıkar ve bu ekranda "Yine de çalıştır" düğmesi bulunmaz.
+              </p>
+              <p>
+                <strong>Anında Engelsiz Çözüm (10 sn):</strong> Aşağıdaki düğmeyle Vardenk'i Edge veya Chrome'da açıp adres çubuğundaki <strong>"Uygulamayı Yükle"</strong> simgesine tıklayın; internetsiz, tam ekran masaüstü uygulaması olarak sıfır güvenlik engeliyle kurulur. Kalıcı yerel paket için Microsoft Store (<code>.appx</code>) sürümü Microsoft kök imzasıyla hazırlanmakta olup kurulum öncesi <a class="inline-link" href="#sha256">SHA-256 doğrulaması</a> her zaman sunulur.
+              </p>
+              <div class="sac-actions">
+                <a class="btn btn-primary btn-sm" href="./app/">Edge / Chrome ile Masaüstüne Kur (Engelsiz)</a>
+                <a class="btn btn-secondary btn-sm" href="./support.html#akilli-uygulama-denetimi">Adım Adım Çözüm Rehberi</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- Android -->
+          <article class="dl-card" id="android" data-platform="android">
+            <div class="dl-card-head">
+              <div class="dl-title-wrap">
+                <div class="dl-icon" aria-hidden="true">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+                </div>
+                <div>
+                  <h2>Android 10+ (APK &amp; Google Play)</h2>
+                  <div class="dl-sub">Play Protect uyumlu Standard APK</div>
+                </div>
+              </div>
+              <span class="rec-badge">Cihazınız İçin Önerilen</span>
+            </div>
+
+            <p class="dl-desc">
+              Android KeyStore donanım şifrelemesi, yerleşik SQLite, ana ekran özet widget'ları (2x1 ve 4x2), Hızlı Ayarlar karesi ve izinsiz <code>İndirilenler/Vardenk-Yedekler</code> kasasıyla gelir.
+            </p>
+
+            <div class="dl-actions">
+              <a class="btn btn-primary" id="androidApkLink" href="https://github.com/{{GITHUB_REPO}}/releases/download/v{{VERSION}}/Vardenk-android.apk" rel="noopener noreferrer">
+                Vardenk-android.apk İndir
+              </a>
+              <a class="btn btn-secondary" id="androidAabLink" href="https://github.com/{{GITHUB_REPO}}/releases/download/v{{VERSION}}/Vardenk-release.aab" rel="noopener noreferrer">
+                Play Bundle (.aab)
+              </a>
+              <a class="btn btn-secondary" href="https://github.com/{{GITHUB_REPO}}/releases" rel="noopener noreferrer" target="_blank">
+                Tüm Sürümler
+              </a>
+            </div>
+
+            <div class="note-box">
+              <strong>Google Play Store &amp; Standard APK Farkı:</strong> Doğrudan indirilen <code>standard</code> APK, Play Protect temizliği için arka plan bildirim dinleyici içermez; banka dekont metinlerini Paylaş menüsünden Vardenk'e gönderebilirsiniz. Google Play mağaza paketi (<code>AAB</code>) aynı kod tabanından derlenir.
+            </div>
+          </article>
+
+          <!-- iOS / iPadOS / macOS -->
+          <article class="dl-card" id="apple" data-platform="apple">
+            <div class="dl-card-head">
+              <div class="dl-title-wrap">
+                <div class="dl-icon" aria-hidden="true">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M10 4v4"></path><path d="M2 8h20"></path><path d="M6 4v4"></path></svg>
+                </div>
+                <div>
+                  <h2>iOS, iPadOS &amp; macOS (PWA)</h2>
+                  <div class="dl-sub">Safari Ana Ekrana Ekle · Çevrimdışı Hazır</div>
+                </div>
+              </div>
+              <span class="rec-badge">Cihazınız İçin Önerilen</span>
+            </div>
+
+            <p class="dl-desc">
+              App Store beklemeden Safari üzerinden Vardenk'i tam ekran, çevrimdışı çalışan uygulama olarak cihazınıza ekleyin.
+            </p>
+
+            <ol class="step-list">
+              <li>Aşağıdaki düğmeyle <strong>Vardenk Web Uygulaması</strong> sayfasını Safari'de açın.</li>
+              <li>Alt çubuktaki <strong>Paylaş</strong> simgesine (macOS'ta <strong>Dosya -&gt; Dock'a Ekle</strong>) dokunun.</li>
+              <li><strong>"Ana Ekrana Ekle"</strong> seçeneğini onaylayın; simgeniz ana ekrana yerleşir ve internetsiz açılır.</li>
+            </ol>
+
+            <div class="dl-actions">
+              <a class="btn btn-primary" href="./app/">Safari'de Web Uygulamasını Aç</a>
+            </div>
+          </article>
+
+          <!-- Web / Linux -->
+          <article class="dl-card" id="web" data-platform="linux">
+            <div class="dl-card-head">
+              <div class="dl-title-wrap">
+                <div class="dl-icon" aria-hidden="true">
+                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                </div>
+                <div>
+                  <h2>Web (Tüm Tarayıcılar) &amp; Linux</h2>
+                  <div class="dl-sub">Chrome, Edge, Brave, Firefox, AppImage / .deb</div>
+                </div>
+              </div>
+              <span class="rec-badge">Cihazınız İçin Önerilen</span>
+            </div>
+
+            <p class="dl-desc">
+              Vardenk tek dosya çevrimdışı PWA mimarisiyle her modern tarayıcıda kurulabilir. Adres çubuğundaki "Uygulamayı Yükle" simgesiyle masaüstünüze kısayol oluşturabilirsiniz.
+            </p>
+
+            <div class="dl-actions">
+              <a class="btn btn-primary" href="./app/">Tarayıcıda Hemen Başla</a>
+              <a class="btn btn-secondary" href="https://github.com/{{GITHUB_REPO}}/releases" rel="noopener noreferrer" target="_blank">
+                GitHub Releases (AppImage / .deb)
+              </a>
+            </div>
+
+            <div class="note-box">
+              <strong>Kendi Relay Sunucunuz:</strong> Açık kaynaklı sıfır-bilgi eşitleme sunucusu (<code>cloud-relay/</code>) Node.js 24 Docker veya Cloudflare Workers üzerinde ücretsiz çalışır.
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="sha256" style="border-bottom:none">
+      <div class="container">
+        <div class="sha-card">
+          <div>
+            <h2 style="margin:0 0 6px; font-size:1.3rem;">SHA-256 Bütünlük Doğrulama</h2>
+            <p class="dl-desc">
+              Kurulum dosyalarınızın değiştirilmediğinden emin olmak için yayındaki resmi <code>SHA256SUMS.txt</code> dosyasıyla özet değerini karşılaştırın.
+            </p>
+          </div>
+
+          <div class="dl-actions">
+            <a class="btn btn-secondary" id="shaSumsLink" href="https://github.com/{{GITHUB_REPO}}/releases/download/v{{VERSION}}/SHA256SUMS.txt" rel="noopener noreferrer">
+              SHA256SUMS.txt İndir
+            </a>
+            <a class="btn btn-secondary" href="./support.html#akilli-uygulama-denetimi">Akıllı Uygulama Denetimi &amp; SmartScreen Rehberi</a>
+          </div>
+
+          <div class="sha-grid">
+            <div>
+              <div class="sha-label">Windows PowerShell</div>
+              <div class="cmd-box">
+                <code id="winHashCmd">Get-FileHash .\Vardenk-Setup-{{VERSION}}.exe -Algorithm SHA256</code>
+                <button class="copy-btn" type="button" id="winHashCopyBtn" command="--copy" commandfor="winHashCmd" data-copy="Get-FileHash .\Vardenk-Setup-{{VERSION}}.exe -Algorithm SHA256">Kopyala</button>
+              </div>
+            </div>
+            <div>
+              <div class="sha-label">macOS / Linux Terminal</div>
+              <div class="cmd-box">
+                <code id="nixHashCmd">sha256sum Vardenk-android.apk</code>
+                <button class="copy-btn" type="button" command="--copy" commandfor="nixHashCmd" data-copy="sha256sum Vardenk-android.apk">Kopyala</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div><strong>Vardenk</strong> v{{VERSION}} · {{LEGAL_JURISDICTION}}</div>
+      <nav class="footer-links" aria-label="Alt bağlantılar">
+        <a href="./index.html">Ana Sayfa</a>
+        <a href="./app/">Web Uygulaması</a>
+        <a href="./privacy.html">Gizlilik Politikası</a>
+        <a href="./terms.html">Kullanım Koşulları</a>
+        <a href="./support.html">Destek Merkezi</a>
+        <a href="https://github.com/{{GITHUB_REPO}}" rel="noopener noreferrer" target="_blank">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <div class="copy-toast" id="copyStatusToast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script>
+    (function () {
+      var rawVersion = '{{VERSION}}';
+      var rawRepo = '{{GITHUB_REPO}}';
+      var VERSION = rawVersion.indexOf('{{') === -1 ? rawVersion : '8.0.0';
+      var REPO = rawRepo.indexOf('{{') === -1 ? rawRepo : 'TReaperTR/Vardenk';
+
+      // Two-state OS-aware color-scheme toggle
+      var THEME_KEY = 'vardenk_site_theme';
+      var btn = document.getElementById('themeToggleBtn');
+      var iconDark = document.getElementById('themeIconDark');
+      var iconLight = document.getElementById('themeIconLight');
+      var csMeta = document.querySelector('meta[name="color-scheme"]');
+      var tcMeta = document.getElementById('metaThemeColor');
+      var lightMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+      function getOsTheme() {
+        return lightMql && lightMql.matches ? 'light' : 'dark';
+      }
+
+      function getSavedTheme() {
+        try {
+          var v = localStorage.getItem(THEME_KEY);
+          return v === 'light' || v === 'dark' ? v : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function syncTheme() {
+        var saved = getSavedTheme();
+        var scheme = saved || 'light dark';
+        var effective = saved || getOsTheme();
+        if (csMeta) csMeta.setAttribute('content', scheme);
+        if (tcMeta) tcMeta.setAttribute('content', effective === 'light' ? '#F6F8FA' : '#090B10');
+        if (iconDark && iconLight) {
+          iconDark.style.display = effective === 'dark' ? 'block' : 'none';
+          iconLight.style.display = effective === 'light' ? 'block' : 'none';
+        }
+        if (btn) {
+          btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+          btn.setAttribute('aria-label', effective === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç');
+        }
+      }
+
+      syncTheme();
+
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var osTheme = getOsTheme();
+          var current = getSavedTheme() || osTheme;
+          var next = current === 'light' ? 'dark' : 'light';
+          try {
+            if (next === osTheme) {
+              localStorage.removeItem(THEME_KEY);
+            } else {
+              localStorage.setItem(THEME_KEY, next);
+            }
+          } catch (e) {}
+          syncTheme();
+        });
+      }
+
+      if (lightMql && typeof lightMql.addEventListener === 'function') {
+        lightMql.addEventListener('change', syncTheme);
+      }
+
+      window.addEventListener('storage', function (e) {
+        if (!e || !e.key || e.key === THEME_KEY) syncTheme();
+      });
+
+      // Declarative Invoker Commands (--copy) with click fallback and role="status" feedback
+      var copyToast = document.getElementById('copyStatusToast');
+      var copyToastTimer = null;
+
+      function announceCopy(message) {
+        if (!copyToast) return;
+        copyToast.textContent = message;
+        copyToast.classList.add('is-visible');
+        if (copyToastTimer) clearTimeout(copyToastTimer);
+        copyToastTimer = setTimeout(function () {
+          copyToast.classList.remove('is-visible');
+          copyToast.textContent = '';
+        }, 2200);
+      }
+
+      function performCopy(targetEl, sourceBtn) {
+        var text = (targetEl && targetEl.textContent ? targetEl.textContent.trim() : '') ||
+          (sourceBtn ? (sourceBtn.getAttribute('data-copy') || '') : '');
+        if (!text) return;
+        var orig = sourceBtn ? (sourceBtn.getAttribute('data-orig-label') || sourceBtn.textContent) : '';
+        if (sourceBtn && !sourceBtn.getAttribute('data-orig-label')) {
+          sourceBtn.setAttribute('data-orig-label', orig);
+        }
+        function done(copiedOk) {
+          if (sourceBtn) {
+            sourceBtn.textContent = copiedOk ? 'Kopyalandı' : 'Seçip Kopyalayın';
+            setTimeout(function () { sourceBtn.textContent = orig; }, 1600);
+          }
+          announceCopy(copiedOk ? 'Komut panoya kopyalandı.' : 'Otomatik kopyalama desteklenmiyor; metni elle kopyalayın.');
+        }
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(function () { done(true); }).catch(function () { done(false); });
+        } else {
+          done(false);
+        }
+      }
+
+      ['wingetCmd', 'winHashCmd', 'nixHashCmd'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('command', function (e) {
+          if (e && e.command === '--copy') {
+            performCopy(el, e.source || null);
+          }
+        });
+      });
+
+      if (!('CommandEvent' in window)) {
+        document.querySelectorAll('.copy-btn[command="--copy"]').forEach(function (copyBtn) {
+          copyBtn.addEventListener('click', function () {
+            var targetId = copyBtn.getAttribute('commandfor') || '';
+            var targetEl = targetId ? document.getElementById(targetId) : null;
+            performCopy(targetEl, copyBtn);
+          });
+        });
+      }
+
+      // OS Auto-detect highlight
+      var ua = navigator.userAgent || '';
+      var platform = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '';
+      var detected = 'windows';
+      var titleText = 'Windows cihazınız algılandı';
+      var hintText = 'Vardenk-Setup-' + VERSION + '.exe indirebilir veya Windows 11 Akıllı Uygulama Denetimi engeli olmadan Edge/Chrome ile 10 saniyede masaüstüne kurabilirsiniz.';
+      var primaryHref = '#windows';
+      var primaryLabel = 'Windows Seçeneklerine Git';
+
+      if (/Android/i.test(ua)) {
+        detected = 'android';
+        titleText = 'Android cihazınız algılandı';
+        hintText = 'Play Protect uyumlu Standard APK paketini indirebilir veya tarayıcı PWA olarak açabilirsiniz.';
+        primaryHref = '#android';
+        primaryLabel = 'Android APK İndir';
+      } else if (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) {
+        detected = 'apple';
+        titleText = 'iOS / iPadOS cihazınız algılandı';
+        hintText = 'Safari üzerinden "Ana Ekrana Ekle" ile Vardenk çevrimdışı uygulama olarak kurulur.';
+        primaryHref = './app/';
+        primaryLabel = 'Safari Uygulamasını Aç';
+      } else if (/Mac/i.test(platform) || /Macintosh/i.test(ua)) {
+        detected = 'apple';
+        titleText = 'macOS cihazınız algılandı';
+        hintText = 'Web PWA uygulamasını Dock\'a ekleyerek anında kullanabilirsiniz.';
+        primaryHref = './app/';
+        primaryLabel = 'Tarayıcıda Başla';
+      } else if (/Linux/i.test(platform) || /Linux/i.test(ua)) {
+        detected = 'linux';
+        titleText = 'Linux sisteminiz algılandı';
+        hintText = 'Çevrimdışı Web PWA veya GitHub Releases AppImage/.deb paketlerini kullanabilirsiniz.';
+        primaryHref = '#web';
+        primaryLabel = 'Linux & Web Seçenekleri';
+      }
+
+      var card = document.querySelector('[data-platform="' + detected + '"]');
+      if (card) card.classList.add('is-recommended');
+      var titleEl = document.getElementById('detectedOsTitle');
+      var hintEl = document.getElementById('detectedOsHint');
+      var ctaEl = document.getElementById('detectedPrimaryCta');
+      if (titleEl) titleEl.textContent = titleText;
+      if (hintEl) hintEl.textContent = hintText;
+      if (ctaEl) {
+        ctaEl.setAttribute('href', primaryHref);
+        ctaEl.textContent = primaryLabel;
+      }
+
+      // Optional non-blocking GitHub Releases latest check (safe static fallback preserved)
+      if (typeof fetch === 'function') {
+        var controller = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 4500) : null;
+        fetch('https://api.github.com/repos/' + REPO + '/releases/latest', {
+          headers: { Accept: 'application/vnd.github+json' },
+          signal: controller ? controller.signal : undefined
+        })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (rel) {
+            if (timer) clearTimeout(timer);
+            if (!rel || !rel.tag_name) return;
+            var tag = String(rel.tag_name);
+            var cleanVer = tag.replace(/^v/i, '');
+            // Only upgrade displayed links when release major is >= current static VERSION major
+            var minMajor = parseInt(VERSION.split('.')[0], 10) || 8;
+            var major = parseInt(cleanVer.split('.')[0], 10);
+            if (!Number.isFinite(major) || major < minMajor) return;
+
+            var verLabel = document.getElementById('releaseVersionLabel');
+            var srcLabel = document.getElementById('releaseSourceLabel');
+            if (verLabel) verLabel.textContent = tag;
+            if (srcLabel && rel.published_at) {
+              var d = new Date(rel.published_at);
+              if (!isNaN(d.getTime())) {
+                srcLabel.textContent = 'Yayın: ' + d.toLocaleDateString('tr-TR');
+              }
+            }
+
+            var assets = Array.isArray(rel.assets) ? rel.assets : [];
+            function findAsset(rx) {
+              for (var i = 0; i < assets.length; i++) {
+                if (assets[i] && rx.test(assets[i].name) && assets[i].browser_download_url) {
+                  return assets[i];
+                }
+              }
+              return null;
+            }
+
+            var setup = findAsset(/^Vardenk-Setup-.*\.exe$/i);
+            var portable = findAsset(/^Vardenk-.*Portable.*\.exe$/i);
+            var storeAppx = findAsset(/^Vardenk-Store-.*-x64\.appx$/i);
+            var apk = findAsset(/^Vardenk-android\.apk$/i);
+            var aab = findAsset(/^Vardenk-release\.aab$/i);
+            var sums = findAsset(/^SHA256SUMS\.txt$/i);
+
+            var elSetup = document.getElementById('winSetupLink');
+            var elPort = document.getElementById('winPortableLink');
+            var elAppx = document.getElementById('winStoreAppxLink');
+            var elApk = document.getElementById('androidApkLink');
+            var elAab = document.getElementById('androidAabLink');
+            var elSums = document.getElementById('shaSumsLink');
+            if (setup && elSetup) {
+              elSetup.href = setup.browser_download_url;
+              elSetup.textContent = setup.name;
+              var cmd = 'Get-FileHash .\\' + setup.name + ' -Algorithm SHA256';
+              var cmdEl = document.getElementById('winHashCmd');
+              var copyEl = document.getElementById('winHashCopyBtn');
+              if (cmdEl) cmdEl.textContent = cmd;
+              if (copyEl) copyEl.setAttribute('data-copy', cmd);
+            }
+            if (portable && elPort) {
+              elPort.href = portable.browser_download_url;
+              elPort.textContent = portable.name;
+            }
+            if (storeAppx && elAppx) {
+              elAppx.href = storeAppx.browser_download_url;
+            }
+            if (apk && elApk) {
+              elApk.href = apk.browser_download_url;
+            }
+            if (aab && elAab) {
+              elAab.href = aab.browser_download_url;
+            }
+            if (sums && elSums) {
+              elSums.href = sums.browser_download_url;
+            }
+          })
+          .catch(function () {
+            if (timer) clearTimeout(timer);
+          });
+      }
+    })();
+  </script>
+</body>
+</html>

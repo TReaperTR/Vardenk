@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.6.0.schema.json
+
+PackageIdentifier: Vardenk.Vardenk
+PackageVersion: 8.0.0
+PackageLocale: tr-TR
+Publisher: Vardenk
+PublisherUrl: https://treapertr.github.io/Vardenk/
+PublisherSupportUrl: https://treapertr.github.io/Vardenk/support.html
+PrivacyUrl: https://treapertr.github.io/Vardenk/privacy.html
+Author: Vardenk (destek@vardenk.app)
+PackageName: Vardenk
+PackageUrl: https://treapertr.github.io/Vardenk/
+License: MIT
+LicenseUrl: https://github.com/TReaperTR/Vardenk/blob/main/LICENSE
+ShortDescription: Yerel oncelikli, reklamsiz, cevrimdisi kisisel butce ve kucuk isletme (esnaf) kasa uygulamasi.
+Description: >-
+  Vardenk; 6 uyarlanabilir Turkce kullanim modu (Bireysel, Esnaf/Bakkal, Ev Ekonomisi,
+  Emekli/65+, Universite Ogrencisi, Genc/Harclik), WCAG AAA 3 seviyeli yazi boyutu, gercek
+  ECMA-376 .xlsx Excel disari aktarimi, 4+1 sakin gezinme, 2 dokunusta hizli islem ve ortak
+  bolme, kaydirilabilir kart karuseli, Birikim/Hedefler ve Ceyrek Altin takibi, 7 tema,
+  yerlesik SQLite tam metin arama, Gun Sonu Kasa, Veresiye defteri, parolali .vardenk
+  yedekleme, Ayni Wi-Fi LAN esitleme ve Sifir-Bilgi E2EE Cloud Relay destegi sunan reklamsiz
+  ve yuzde 100 yerel oncelikli finans uygulamasidir. Destek: destek@vardenk.app
+Moniker: vardenk
+Tags:
+  - finance
+  - budget
+  - accounting
+  - offline
+  - privacy
+  - personal-finance
+  - turkiye
+  - butce
+  - esnaf
+ReleaseNotes: >-
+  v8.0.0: Herkes Icin 2026 (Evrensel Erisim ve Modern Cekirdek) — 4 bagimsiz ES2023 cekirdek
+  modulu (VardenkIntl, VardenkStore + AbortController, gercek ECMA-376 .xlsx VardenkXlsx,
+  6 uyarlanabilir Turkce persona VardenkPersonas), dinamik goreli tarihler, WCAG AAA 3 seviyeli
+  yazi boyutu, 48px dokunma hedefleri, CSS @layer, Popover API, kisiye uyarlanan Ozet
+  (Cebinde Kalan/Gunluk Pay, Esnaf Tezgah Cubugu, Yaklasan Faturalar, Kumbara), Ortak Bol ve
+  Ceyrek Altin takibi.
+ReleaseNotesUrl: https://github.com/TReaperTR/Vardenk/releases/tag/v8.0.0
+ManifestType: defaultLocale
+ManifestVersion: 1.6.0

@@ -1,0 +1,15 @@
+name = "vardenk-cloud-relay"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+
+# Create your KV namespace first:
+#   npx wrangler kv namespace create VARDENK_VAULTS
+# Then paste the returned namespace id below.
+[[kv_namespaces]]
+binding = "VARDENK_VAULTS"
+id = "REPLACE_WITH_YOUR_CLOUDFLARE_KV_NAMESPACE_ID"
+
+[vars]
+ALLOWED_ORIGINS = "*"
+RATE_LIMIT_MAX = "120"
+RATE_LIMIT_WINDOW_MS = "60000"

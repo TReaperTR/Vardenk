@@ -1,0 +1,73 @@
+name: Build Microsoft Store Package (.appx / MSIX)
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build-msix:
+    name: Build Windows Microsoft Store (.appx)
+    runs-on: windows-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Cache Electron & electron-builder downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/AppData/Local/electron/Cache
+            ~/AppData/Local/electron-builder/Cache
+          key: electron-store-cache-${{ runner.os }}-${{ hashFiles('package-lock.json', 'electron-builder.store.yml') }}
+          restore-keys: |
+            electron-store-cache-${{ runner.os }}-
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Generate & verify Microsoft Store visual tile assets
+        run: node scripts/generate-store-assets.mjs
+
+      - name: Build Microsoft Store .appx package
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          MSIX_IDENTITY_NAME: ${{ secrets.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ secrets.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: npm run pc:msix
+
+      - name: Verify Store .appx artifact & checksums
+        shell: pwsh
+        run: |
+          $appx = Get-Item 'dist\store\Vardenk-Store-*.appx' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $appx) {
+            throw 'Missing dist\store\Vardenk-Store-*.appx'
+          }
+          if (-not (Test-Path 'dist\store\SHA256SUMS.txt')) {
+            throw 'Missing dist\store\SHA256SUMS.txt'
+          }
+          Get-Item dist\store\*.appx, dist\store\SHA256SUMS.txt | Format-Table Name, Length, LastWriteTime
+          Write-Host '--- dist/store/SHA256SUMS.txt ---'
+          Get-Content dist\store\SHA256SUMS.txt
+
+      - name: Upload Microsoft Store .appx artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vardenk-windows-store-appx
+          path: |
+            dist/store/*.appx
+            dist/store/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30

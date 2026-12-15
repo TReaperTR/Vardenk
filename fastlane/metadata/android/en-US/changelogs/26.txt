@@ -1,0 +1,4 @@
+Vardenk v7.0.0 — Calm Finance at a Glance:
+- Introduced calm 4+1 navigation (Summary, Activity, +, Cards, Savings), a streamlined 3-element header, and a unified Profile & Tools drawer.
+- Added cumulative spend-pace chart, category budget rings, 2-tap quick entry, swipeable card carousel, Savings & Goals sheets, and the new Midnight Indigo theme.
+- Updated Android runtime metadata to v7.0.0 (versionCode 26) with 22/22 unit tests verified.

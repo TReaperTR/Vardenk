@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Yardım ve sık sorulan sorular
+    url: https://github.com/TReaperTR/Vardenk/blob/main/SUPPORT.md
+    about: Kişisel kayıt paylaşmadan çözüm yollarını inceleyin.
+  - name: Private security report / Özel güvenlik bildirimi
+    url: https://github.com/TReaperTR/Vardenk/security/advisories/new
+    about: Güvenlik sorunlarını yalnızca örnek verilerle özel olarak iletin.

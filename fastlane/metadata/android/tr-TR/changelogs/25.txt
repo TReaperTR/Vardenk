@@ -1,0 +1,4 @@
+Vardenk v6.0.0 — Modern Web Platformu ve Sade Bankacılık:
+- Kartlar, Takvim, Kategoriler ve Ayarlar ekranları segmente alt sekmeler ve yerel akordeonlarla sadeleştirildi.
+- Modern OKLab renk işleme, yüksek kontrastlı erişilebilirlik, IME güvenli klavye girişi ve daha akıcı etkileşim performansı eklendi.
+- Android sürüm altyapısı v6.0.0 (versionCode 25) ile güncellendi ve 22/22 birim testi doğrulandı.

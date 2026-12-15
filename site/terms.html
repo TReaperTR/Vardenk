@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090B10" id="metaThemeColor" />
+  <meta name="description" content="Vardenk Kullanım Koşulları ve Terms of Use — Yerel veri sahipliği, KVKK 6698 şeffaflığı ve yatırım/mali müşavirlik sorumluluk reddi." />
+  <link rel="canonical" href="{{PUBLIC_WEB_URL}}terms.html" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23111827'/%3E%3Cpath d='M32 48h34l21.9 54-27.8 7z' fill='%2310B981'/%3E%3Cpath d='M126 48l34-10-21.6 51.4-32.5 8.1z' fill='%2334D399'/%3E%3Cpath d='M64.7 118.8L92 112l4 10 5-12.2 32.2-8.1L112 152H80z' fill='%2310B981'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./app/vendor/fonts.css" />
+  <title>Vardenk — Kullanım Koşulları / Terms of Use</title>
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('vardenk_site_theme');
+        var csMeta = document.querySelector('meta[name="color-scheme"]');
+        var tcMeta = document.getElementById('metaThemeColor');
+        var scheme = saved === 'light' || saved === 'dark' ? saved : 'light dark';
+        if (csMeta) csMeta.setAttribute('content', scheme);
+        var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+        var isLight = scheme === 'light' || (scheme === 'light dark' && prefersLight);
+        if (tcMeta) tcMeta.setAttribute('content', isLight ? '#F6F8FA' : '#090B10');
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      accent-color: var(--accent);
+      --canvas: #090B10;
+      --mat-base: #10141D;
+      --mat-raised: #161C28;
+      --mat-subtle: #1C2434;
+      --hairline: #232C3E;
+      --hairline-strong: #313E56;
+      --text: #F3F5FA;
+      --muted: #94A3B8;
+      --accent: #10B981;
+      --accent-hover: #059669;
+      --accent-text: #34D399;
+      --accent-tint: rgba(16, 185, 129, 0.12);
+      --accent-border: rgba(52, 211, 153, 0.28);
+      --badge-bg: #111827;
+      --badge-v1: #10B981;
+      --badge-v2: #34D399;
+      --header-bg: rgba(9, 11, 16, 0.92);
+
+      &:has(> head > meta[name="color-scheme"][content="dark"]) {
+        color-scheme: dark;
+      }
+
+      &:has(> head > meta[name="color-scheme"][content="light"]) {
+        color-scheme: light;
+      }
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --canvas: #F6F8FA;
+        --mat-base: #FFFFFF;
+        --mat-raised: #F9FAFB;
+        --mat-subtle: #F1F5F9;
+        --hairline: #E2E8F0;
+        --hairline-strong: #CBD5E1;
+        --text: #0F172A;
+        --muted: #475569;
+        --accent: #059669;
+        --accent-hover: #047857;
+        --accent-text: #047857;
+        --accent-tint: rgba(5, 150, 105, 0.1);
+        --accent-border: rgba(5, 150, 105, 0.26);
+        --badge-bg: #10B981;
+        --badge-v1: #FFFFFF;
+        --badge-v2: #ECFDF5;
+        --header-bg: rgba(246, 248, 250, 0.94);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --canvas: light-dark(#F6F8FA, #090B10);
+        --mat-base: light-dark(#FFFFFF, #10141D);
+        --mat-raised: light-dark(#F9FAFB, #161C28);
+        --mat-subtle: light-dark(#F1F5F9, #1C2434);
+        --hairline: light-dark(#E2E8F0, #232C3E);
+        --hairline-strong: light-dark(#CBD5E1, #313E56);
+        --text: light-dark(#0F172A, #F3F5FA);
+        --muted: light-dark(#475569, #94A3B8);
+        --accent: light-dark(#059669, #10B981);
+        --accent-hover: light-dark(#047857, #059669);
+        --accent-text: light-dark(#047857, #34D399);
+        --accent-tint: light-dark(rgba(5, 150, 105, 0.1), rgba(16, 185, 129, 0.12));
+        --accent-border: light-dark(rgba(5, 150, 105, 0.26), rgba(52, 211, 153, 0.28));
+        --badge-bg: light-dark(#10B981, #111827);
+        --badge-v1: light-dark(#FFFFFF, #10B981);
+        --badge-v2: light-dark(#ECFDF5, #34D399);
+        --header-bg: light-dark(rgba(246, 248, 250, 0.94), rgba(9, 11, 16, 0.92));
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scrollbar-gutter: stable; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.65;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    p, li { text-wrap: pretty; }
+    a { color: var(--accent-text); }
+    :where(a, code) { overflow-wrap: anywhere; }
+    :where(a, button, summary, input, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    #main-content:focus { outline: none; }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    .skip-link:focus-visible,
+    .skip-link:focus {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+    .container { width: 100%; max-width: 880px; margin: 0 auto; padding: 0 20px; }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .header-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 68px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--badge-bg);
+      border: 1px solid var(--accent-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-v1 { fill: var(--badge-v1); }
+    .brand-v2 { fill: var(--badge-v2); }
+    .brand-sub { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted); line-height: 1.1; }
+    .site-nav { display: flex; align-items: center; gap: 22px; }
+    .site-nav a { text-decoration: none; font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+    .site-nav a:hover, .site-nav a.active { color: var(--text); }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: none;
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .theme-toggle {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+      background: var(--mat-base);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    main { padding: 40px 0 60px; }
+    .stack { display: grid; gap: 20px; }
+    .card {
+      background: var(--mat-base);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 26px;
+    }
+    .meta { font-size: 0.84rem; color: var(--muted); margin-top: 4px; }
+    h1 { margin: 0; font-size: clamp(1.5rem, 3vw, 2rem); }
+    h2 { margin: 0 0 12px; font-size: 1.18rem; }
+    p, li { color: var(--muted); font-size: 0.94rem; }
+    strong { color: var(--text); }
+    ul { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 10px; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86em;
+      color: var(--accent-text);
+      background: var(--mat-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .lang-jump {
+      display: inline-flex;
+      gap: 10px;
+      margin-top: 14px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+    .lang-jump a {
+      text-decoration: none;
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--hairline);
+      background: var(--mat-raised);
+    }
+
+    .site-footer {
+      border-top: 1px solid var(--hairline);
+      padding: 32px 0 44px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    .footer-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px 22px; }
+    .footer-links a { text-decoration: none; color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 680px) {
+      .site-nav { display: none; }
+      .card { padding: 20px; }
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --canvas: Canvas;
+        --mat-base: Canvas;
+        --mat-raised: Canvas;
+        --mat-subtle: Canvas;
+        --hairline: ButtonBorder;
+        --hairline-strong: ButtonBorder;
+        --text: CanvasText;
+        --muted: CanvasText;
+        --accent: Highlight;
+        --accent-hover: Highlight;
+        --accent-text: LinkText;
+        --accent-border: Highlight;
+      }
+      .btn, .card, .lang-jump a, .theme-toggle, .site-header {
+        border: 1px solid ButtonBorder;
+      }
+      .btn {
+        background: ButtonFace;
+        color: ButtonText;
+        border: 2px solid Highlight;
+      }
+      .site-nav a.active {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      :where(a, button):focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">İçeriğe geç</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 192 192" fill="none">
+            <path class="brand-v1" d="M 32,48 L 66,48 L 87.9,102.0 L 60.1,109.0 Z" />
+            <path class="brand-v2" d="M 126,48 L 160,38 L 138.4,89.4 L 105.9,97.5 Z" />
+            <path class="brand-v1" d="M 64.7,118.8 L 92.0,112.0 L 96,122 L 101.0,109.8 L 133.2,101.7 L 112,152 L 80,152 Z" />
+          </svg>
+        </span>
+        <span>
+          Vardenk
+          <span class="brand-sub">Kullanım Koşulları</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Ana menü">
+        <a href="./index.html">Ana Sayfa</a>
+        <a href="./download.html">İndir</a>
+        <a href="./support.html">Destek</a>
+        <a href="./privacy.html">Gizlilik</a>
+        <a href="./terms.html" class="active">Koşullar</a>
+      </nav>
+      <div class="header-actions">
+        <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Tema değiştir">
+          <svg id="themeIconDark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconLight" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <a class="btn" href="./app/">Uygulamayı Aç</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <div class="container stack">
+      <section class="card">
+        <h1>Kullanım Koşulları / Terms of Use</h1>
+        <div class="meta">Vardenk v{{VERSION}} · Yürürlük: 6 Aralık 2026 · Yetki ve Çerçeve: {{LEGAL_JURISDICTION}}</div>
+        <p style="margin-top:14px">
+          Vardenk web, masaüstü ve mobil uygulamalarını kullanarak aşağıdaki sade ve şeffaf koşulları kabul etmiş olursunuz. Gizlilik ve veri depolama ilkeleri için <a href="./privacy.html">Gizlilik Politikası</a> metnini inceleyin.
+        </p>
+        <div class="lang-jump">
+          <a href="#tr">Türkçe Koşullar</a>
+          <a href="#en">English Terms</a>
+        </div>
+      </section>
+
+      <section class="card" id="tr">
+        <h2>Türkçe — Kullanım Koşulları</h2>
+        <ul>
+          <li><strong>Yerel Veri Sahipliği ve Yedekleme Sorumluluğu:</strong> Vardenk yerel öncelikli (local-first) bir yazılımdır. Tüm gelir, gider, veresiye, gün sonu kasa, yatırım ve hedef kayıtlarınızın tam mülkiyeti size aittir ve varsayılan olarak yalnızca cihazınızda tutulur. Cihaz arızası, tarayıcı önbelleğinin silinmesi veya cihaz değişimi durumlarına karşı düzenli <code>.vardenk</code> / JSON / Excel yedeği almak ve E2EE <code>VDK-...</code> kurtarma anahtarınızı güvenli biçimde saklamak kullanıcının sorumluluğundadır.</li>
+          <li><strong>Finansal, Vergisel veya Hukuki Danışmanlık Değildir:</strong> Uygulamadaki "Alım Kararı" sihirbazı, aylık harcama seyri, bütçe halkaları, Birikim &amp; Hedefler projeksiyonları, Çeyrek Altın / döviz kurları, <code>.xlsx</code> raporları ve Gün Sonu Kasa Özeti çıktıları yalnızca kişisel planlama ve bilgilendirme amaçlıdır. Hiçbir çıktı yatırım tavsiyesi, serbest muhasebeci mali müşavirlik (SMMM) hizmeti, resmi e-fatura / e-arşiv belgesi veya vergi beyanı yerine geçmez.</li>
+          <li><strong>KVKK 6698 Şeffaflığı ve Sıfır-Bilgi Eşitleme:</strong> Vardenk geliştiricisi merkezi bir kullanıcı hesabı işletmez ve kişisel finans verilerinizi işlemez. İsteğe bağlı Sıfır-Bilgi Bulut Relay sunucusu kullanıldığında veriler cihazınızdan çıkmadan <code>vardenk-e2ee-v1</code> (<code>AES-256-GCM</code>) ile şifrelenir; sunucu düz metin yükleri reddeder ve şifreleme parolanıza erişemez. Üçüncü taraf eşitleme sağlayıcısı (kendi GitHub Gist hesabınız veya kendi barındırdığınız Relay sunucusu) tercih ettiğinizde ilgili altyapının kendi koşulları geçerlidir.</li>
+          <li><strong>Dış Piyasa Kurları ve "Olduğu Gibi" Sunum:</strong> Döviz, altın ve kripto kur verileri kamuya açık üçüncü taraf veri sağlayıcılarından anonim olarak çekilir; gecikme, kesinti veya fiyat farklılıkları oluşabilir. Yazılım yürürlükteki kanunların izin verdiği azami ölçüde "olduğu gibi" (as-is) sunulur; veri kaybı, kar kaybı veya üçüncü taraf kesintilerinden doğan dolaylı zararlarda sorumluluk üstlenilmez.</li>
+          <li><strong>Kullanım Sınırları ve Kötüye Kullanım:</strong> Kamuya açık Vardenk Bulut Relay sunucusu (varsa) yalnızca bireysel ve makul eşitleme trafiği içindir; otomatik yük saldırıları, hız sınırı aşımı veya yasa dışı içerik barındırma girişimleri hız sınırlaması veya kasa silme ile engellenebilir.</li>
+          <li><strong>İletişim:</strong> Koşullar veya yasal bildirimler için <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a> adresi veya <a href="{{SUPPORT_URL}}" rel="noopener noreferrer" target="_blank">GitHub Destek Sayfası</a> üzerinden ulaşabilirsiniz.</li>
+        </ul>
+      </section>
+
+      <section class="card" id="en">
+        <h2>English — Terms of Use</h2>
+        <ul>
+          <li><strong>Local Data Ownership &amp; Backup Responsibility:</strong> Vardenk is a local-first finance application. You retain full ownership and control over all records stored on your device. Because Vardenk operates without central user accounts and uses client-side zero-knowledge encryption (<code>vardenk-e2ee-v1</code>), you are responsible for keeping backups (<code>.vardenk</code>, JSON, or Excel exports) and securely storing your PIN and <code>VDK-...</code> recovery key. Lost passphrases and recovery keys cannot be reset by the developer.</li>
+          <li><strong>No Financial, Tax, or Legal Advice:</strong> Affordability checks, cash-flow forecasts, portfolio valuations, live quotes, and merchant day-end Z-summaries are provided solely for personal organization and informational purposes. They do not constitute financial advice, certified accounting, official tax invoices, or legal guidance.</li>
+          <li><strong>KVKK 6698 &amp; Zero-Knowledge Transparency:</strong> Vardenk collects no behavioral analytics, serves no ads, and does not process plaintext financial ledgers on developer servers. Optional Cloud Relay sync strictly enforces client-side encrypted envelopes (<code>vardenk-e2ee-v1</code>) and rejects plaintext payloads. Optional GitHub Gist or self-hosted relay usage is subject to your chosen host's terms.</li>
+          <li><strong>External Market Data &amp; As-Is Warranty Disclaimer:</strong> Currency, gold, and crypto quotes are fetched anonymously from public third-party endpoints and may be delayed or temporarily unavailable. To the fullest extent permitted by applicable law, Vardenk is provided "as is" without warranties of uninterrupted availability or fitness for a particular regulatory filing.</li>
+          <li><strong>Contact:</strong> For questions regarding these terms or legal notices, contact <a href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a> or open a ticket at <a href="{{SUPPORT_URL}}" rel="noopener noreferrer" target="_blank">GitHub Issues</a>.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>Vardenk</strong> v{{VERSION}} · {{LEGAL_JURISDICTION}}</div>
+      <nav class="footer-links" aria-label="Alt bağlantılar">
+        <a href="./index.html">Ana Sayfa</a>
+        <a href="./download.html">İndir</a>
+        <a href="./privacy.html">Gizlilik Politikası</a>
+        <a href="./support.html">Destek Merkezi</a>
+        <a href="https://github.com/{{GITHUB_REPO}}" rel="noopener noreferrer" target="_blank">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var THEME_KEY = 'vardenk_site_theme';
+      var btn = document.getElementById('themeToggleBtn');
+      var iconDark = document.getElementById('themeIconDark');
+      var iconLight = document.getElementById('themeIconLight');
+      var csMeta = document.querySelector('meta[name="color-scheme"]');
+      var tcMeta = document.getElementById('metaThemeColor');
+      var lightMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+      function getOsTheme() {
+        return lightMql && lightMql.matches ? 'light' : 'dark';
+      }
+
+      function getSavedTheme() {
+        try {
+          var v = localStorage.getItem(THEME_KEY);
+          return v === 'light' || v === 'dark' ? v : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function syncTheme() {
+        var saved = getSavedTheme();
+        var scheme = saved || 'light dark';
+        var effective = saved || getOsTheme();
+        if (csMeta) csMeta.setAttribute('content', scheme);
+        if (tcMeta) tcMeta.setAttribute('content', effective === 'light' ? '#F6F8FA' : '#090B10');
+        if (iconDark && iconLight) {
+          iconDark.style.display = effective === 'dark' ? 'block' : 'none';
+          iconLight.style.display = effective === 'light' ? 'block' : 'none';
+        }
+        if (btn) {
+          btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+          btn.setAttribute('aria-label', effective === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç');
+        }
+      }
+
+      syncTheme();
+
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var osTheme = getOsTheme();
+          var current = getSavedTheme() || osTheme;
+          var next = current === 'light' ? 'dark' : 'light';
+          try {
+            if (next === osTheme) {
+              localStorage.removeItem(THEME_KEY);
+            } else {
+              localStorage.setItem(THEME_KEY, next);
+            }
+          } catch (e) {}
+          syncTheme();
+        });
+      }
+
+      if (lightMql && typeof lightMql.addEventListener === 'function') {
+        lightMql.addEventListener('change', syncTheme);
+      }
+
+      window.addEventListener('storage', function (e) {
+        if (!e || !e.key || e.key === THEME_KEY) syncTheme();
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#090B10" id="metaThemeColor" />
+  <meta name="description" content="Vardenk Destek Merkezi — Hızlı kurulum, PIN ve VDK kurtarma anahtarı, .vardenk şifreli dosya aktarımı, Aynı Wi-Fi LAN eşitleme, Play Protect ve SmartScreen rehberi." />
+  <link rel="canonical" href="{{PUBLIC_WEB_URL}}support.html" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23111827'/%3E%3Cpath d='M32 48h34l21.9 54-27.8 7z' fill='%2310B981'/%3E%3Cpath d='M126 48l34-10-21.6 51.4-32.5 8.1z' fill='%2334D399'/%3E%3Cpath d='M64.7 118.8L92 112l4 10 5-12.2 32.2-8.1L112 152H80z' fill='%2310B981'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./app/vendor/fonts.css" />
+  <title>Vardenk Destek Merkezi — Kurulum, Şifreleme ve Eşitleme Rehberi</title>
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('vardenk_site_theme');
+        var csMeta = document.querySelector('meta[name="color-scheme"]');
+        var tcMeta = document.getElementById('metaThemeColor');
+        var scheme = saved === 'light' || saved === 'dark' ? saved : 'light dark';
+        if (csMeta) csMeta.setAttribute('content', scheme);
+        var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+        var isLight = scheme === 'light' || (scheme === 'light dark' && prefersLight);
+        if (tcMeta) tcMeta.setAttribute('content', isLight ? '#F6F8FA' : '#090B10');
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light dark;
+      accent-color: var(--accent);
+      --canvas: #090B10;
+      --mat-base: #10141D;
+      --mat-raised: #161C28;
+      --mat-subtle: #1C2434;
+      --hairline: #232C3E;
+      --hairline-strong: #313E56;
+      --text: #F3F5FA;
+      --muted: #94A3B8;
+      --accent: #10B981;
+      --accent-hover: #059669;
+      --accent-text: #34D399;
+      --accent-tint: rgba(16, 185, 129, 0.12);
+      --accent-border: rgba(52, 211, 153, 0.28);
+      --badge-bg: #111827;
+      --badge-v1: #10B981;
+      --badge-v2: #34D399;
+      --header-bg: rgba(9, 11, 16, 0.92);
+
+      &:has(> head > meta[name="color-scheme"][content="dark"]) {
+        color-scheme: dark;
+      }
+
+      &:has(> head > meta[name="color-scheme"][content="light"]) {
+        color-scheme: light;
+      }
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --canvas: #F6F8FA;
+        --mat-base: #FFFFFF;
+        --mat-raised: #F9FAFB;
+        --mat-subtle: #F1F5F9;
+        --hairline: #E2E8F0;
+        --hairline-strong: #CBD5E1;
+        --text: #0F172A;
+        --muted: #475569;
+        --accent: #059669;
+        --accent-hover: #047857;
+        --accent-text: #047857;
+        --accent-tint: rgba(5, 150, 105, 0.1);
+        --accent-border: rgba(5, 150, 105, 0.26);
+        --badge-bg: #10B981;
+        --badge-v1: #FFFFFF;
+        --badge-v2: #ECFDF5;
+        --header-bg: rgba(246, 248, 250, 0.94);
+      }
+    }
+
+    @supports (color: light-dark(white, black)) {
+      :root {
+        --canvas: light-dark(#F6F8FA, #090B10);
+        --mat-base: light-dark(#FFFFFF, #10141D);
+        --mat-raised: light-dark(#F9FAFB, #161C28);
+        --mat-subtle: light-dark(#F1F5F9, #1C2434);
+        --hairline: light-dark(#E2E8F0, #232C3E);
+        --hairline-strong: light-dark(#CBD5E1, #313E56);
+        --text: light-dark(#0F172A, #F3F5FA);
+        --muted: light-dark(#475569, #94A3B8);
+        --accent: light-dark(#059669, #10B981);
+        --accent-hover: light-dark(#047857, #059669);
+        --accent-text: light-dark(#047857, #34D399);
+        --accent-tint: light-dark(rgba(5, 150, 105, 0.1), rgba(16, 185, 129, 0.12));
+        --accent-border: light-dark(rgba(5, 150, 105, 0.26), rgba(52, 211, 153, 0.28));
+        --badge-bg: light-dark(#10B981, #111827);
+        --badge-v1: light-dark(#FFFFFF, #10B981);
+        --badge-v2: light-dark(#ECFDF5, #34D399);
+        --header-bg: light-dark(rgba(246, 248, 250, 0.94), rgba(9, 11, 16, 0.92));
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scrollbar-gutter: stable; scroll-padding-top: 84px; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.62;
+      overflow-wrap: break-word;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3 {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    p, li { text-wrap: pretty; }
+    a { color: var(--accent-text); }
+    :where(a, code) { overflow-wrap: anywhere; }
+    :where(a, button, summary, input, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    #main-content:focus { outline: none; }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: fixed;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+    .skip-link:focus-visible,
+    .skip-link:focus {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 0.9rem;
+      text-decoration: none;
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+    .container { width: 100%; max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .header-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 68px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--badge-bg);
+      border: 1px solid var(--accent-border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-v1 { fill: var(--badge-v1); }
+    .brand-v2 { fill: var(--badge-v2); }
+    .brand-sub { display: block; font-size: 0.72rem; font-weight: 500; color: var(--muted); line-height: 1.1; }
+    .site-nav { display: flex; align-items: center; gap: 22px; }
+    .site-nav a { text-decoration: none; font-size: 0.9rem; font-weight: 500; color: var(--muted); }
+    .site-nav a:hover, .site-nav a.active { color: var(--text); }
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--accent); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--mat-raised); color: var(--text); border-color: var(--hairline-strong); }
+    .btn-secondary:hover { border-color: var(--accent-border); }
+
+    .theme-toggle {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline);
+      background: var(--mat-base);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .page-hero {
+      padding: 46px 0 34px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .page-hero h1 { margin: 0 0 10px; font-size: clamp(1.7rem, 3.4vw, 2.35rem); }
+    .page-hero p { margin: 0 0 20px; color: var(--muted); max-width: 62ch; }
+
+    .search-wrap {
+      max-width: 480px;
+      position: relative;
+    }
+    .search-input {
+      width: 100%;
+      padding: 11px 14px 11px 40px;
+      border-radius: 10px;
+      border: 1px solid var(--hairline-strong);
+      background: var(--mat-base);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.92rem;
+    }
+    .search-input:focus {
+      outline: 2px solid var(--accent-border);
+      border-color: var(--accent);
+    }
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .guides-section { padding: 38px 0 60px; }
+
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--mat-base);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .card.is-hidden { display: none; }
+    .card-kicker {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent-text);
+    }
+    .card h2 { margin: 0; font-size: 1.15rem; }
+    .card p, .card li { color: var(--muted); font-size: 0.91rem; margin: 0; }
+    .card strong { color: var(--text); }
+    .card ol, .card ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 7px; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      color: var(--accent-text);
+      background: var(--mat-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .empty-msg {
+      display: none;
+      padding: 24px;
+      border-radius: 14px;
+      background: var(--mat-base);
+      border: 1px solid var(--hairline);
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .contact-card {
+      margin-top: 24px;
+      background: var(--mat-base);
+      border: 1px solid var(--hairline);
+      border-radius: 16px;
+      padding: 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .contact-card h2 { margin: 0 0 6px; font-size: 1.25rem; }
+    .contact-card p { margin: 0; color: var(--muted); font-size: 0.92rem; max-width: 60ch; }
+    .contact-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .site-footer {
+      border-top: 1px solid var(--hairline);
+      padding: 32px 0 44px;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+    .footer-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px 22px; }
+    .footer-links a { text-decoration: none; color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+
+    @media (max-width: 820px) {
+      .guide-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .site-nav { display: none; }
+    }
+
+    @media (forced-colors: active) {
+      :root {
+        --canvas: Canvas;
+        --mat-base: Canvas;
+        --mat-raised: Canvas;
+        --mat-subtle: Canvas;
+        --hairline: ButtonBorder;
+        --hairline-strong: ButtonBorder;
+        --text: CanvasText;
+        --muted: CanvasText;
+        --accent: Highlight;
+        --accent-hover: Highlight;
+        --accent-text: LinkText;
+        --accent-border: Highlight;
+      }
+      .btn, .card, .contact-card, .search-input, .empty-msg, .theme-toggle, .site-header {
+        border: 1px solid ButtonBorder;
+      }
+      .btn-primary {
+        background: ButtonFace;
+        color: ButtonText;
+        border: 2px solid Highlight;
+      }
+      .site-nav a.active {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      :where(a, button, input):focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">İçeriğe geç</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./index.html">
+        <span class="brand-badge" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 192 192" fill="none">
+            <path class="brand-v1" d="M 32,48 L 66,48 L 87.9,102.0 L 60.1,109.0 Z" />
+            <path class="brand-v2" d="M 126,48 L 160,38 L 138.4,89.4 L 105.9,97.5 Z" />
+            <path class="brand-v1" d="M 64.7,118.8 L 92.0,112.0 L 96,122 L 101.0,109.8 L 133.2,101.7 L 112,152 L 80,152 Z" />
+          </svg>
+        </span>
+        <span>
+          Vardenk
+          <span class="brand-sub">Destek Merkezi</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Ana menü">
+        <a href="./index.html">Ana Sayfa</a>
+        <a href="./download.html">İndir</a>
+        <a href="./support.html" class="active">Destek</a>
+        <a href="./privacy.html">Gizlilik</a>
+        <a href="./terms.html">Koşullar</a>
+      </nav>
+      <div class="header-actions">
+        <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Tema değiştir">
+          <svg id="themeIconDark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconLight" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </button>
+        <a class="btn btn-primary" href="./app/">Uygulamayı Aç</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-hero">
+      <div class="container">
+        <h1>Vardenk Yardım ve Destek Merkezi</h1>
+        <p>
+          Kurulum, sıfır-bilgi şifreleme, kurtarma anahtarı, cihazlar arası veri taşıma ve güvenlik doğrulamaları için adım adım yanıtlar.
+        </p>
+        <div class="search-wrap">
+          <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input class="search-input" id="helpSearchInput" type="search" placeholder="Konu ara (ör. Akıllı Uygulama Denetimi, PIN, VDK, .vardenk, LAN)..." aria-label="Destek konularında ara" />
+        </div>
+      </div>
+    </section>
+
+    <div class="guides-section">
+      <div class="container">
+      <div class="empty-msg" id="helpEmptyMsg">Aradığınız ifadeyle eşleşen rehber bulunamadı. Aşağıdaki GitHub Destek bağlantısından soru sorabilirsiniz.</div>
+
+      <div class="guide-grid" id="helpCardsGrid">
+        <article class="card" id="hizli-kurulum" data-keywords="kurulum baslangic profil bireysel esnaf bakkal ev ekonomisi emekli 65+ buyuk yazi universite genc harclik kumbara ortak bol ceyrek altin xlsx 4+1 gece indigo">
+          <span class="card-kicker">Başlangıç · v{{VERSION}}</span>
+          <h2>Herkes İçin 2026 — 6 Kullanım Modu &amp; 30 Saniyede Kurulum</h2>
+          <p>Üstteki <strong>Hoş Geldin Şeridi</strong> veya <strong>Menü</strong> üzerinden 6 Türkçe moddan birini seçin: <code>Bireysel</code>, <code>Esnaf / Bakkal</code>, <code>Ev Ekonomisi</code>, <code>Emekli / 65+</code>, <code>Üniversiteli</code> veya <code>Genç / Harçlık</code>. Mevcut kayıtlarınız silinmeden limitler, yazı boyutu ve hızlı çipler size göre uyarlanır.</p>
+          <ol>
+            <li><strong>Emekli / 65+ &amp; Büyük Yazı:</strong> Menü'deki <strong>Yazı Boyutu</strong> çubuğundan <code>Normal / Büyük / Çok Büyük</code> seçin; tüm dokunma hedefleri <code>48px</code> rahatlığında büyür.</li>
+            <li><strong>Hızlı Kayıt, Ortak Böl &amp; Günlük Pay:</strong> Ortadaki <strong>+</strong> düğmesiyle 2 dokunuşta harcama veya <code>/2 /3 /4</code> <strong>Ortak Böl</strong> kaydı girin; <strong>Özet</strong> ekranı ay sonuna kadar günlük harcama payınızı ve yaklaşan faturaları (tek dokunuş <strong>Ödedim</strong>) gösterir.</li>
+            <li><strong>Gerçek <code>.xlsx</code> &amp; Çift Profil:</strong> Üst bardaki <code>[Kişisel / Dükkân]</code> rozetiyle esnaf kasasına geçin, <strong>Birikim</strong> sekmesinde <strong>Çeyrek Altın</strong> ve kumbara hedeflerini izleyin, 8 sayfalı gerçek <code>.xlsx</code> Excel raporunuzu tek tıkla indirin.</li>
+          </ol>
+        </article>
+
+        <article class="card" id="pin-ve-e2ee" data-keywords="pin kilit sifre parola e2ee kurtarma anahtari vdk unuttum pbkdf2">
+          <span class="card-kicker">Güvenlik &amp; Kurtarma</span>
+          <h2>PIN Kilidi ve <code>VDK-...</code> E2EE Kurtarma Anahtarı</h2>
+          <p>Uygulama PIN kilidi yalnızca yerel ekran erişimini korur (<code>PBKDF2-SHA256</code>, 100.000 iterasyon). Bulut şifreleme (E2EE) ise eşitleme verinizi koruyan ayrı bir paroladır.</p>
+          <ol>
+            <li>E2EE açıldığında üretilen <code>VDK-XXXXX-XXXXX-XXXXX-XXXXX</code> kurtarma anahtarını kağıda veya parola yöneticinize saklayın.</li>
+            <li>E2EE parolanızı unutursanız Ayarlar -&gt; Eşitleme -&gt; <strong>Kurtarma Anahtarı ile Aç</strong> bölümüne <code>VDK-...</code> kodunuzu ve yeni parolanızı girin.</li>
+            <li><strong>Önemli:</strong> Sıfır-bilgi mimarisi gereği hem parolanızı hem kurtarma anahtarınızı kaybederseniz şifreli bulut yedeği kimse tarafından açılamaz.</li>
+          </ol>
+        </article>
+
+        <article class="card" id="vardenk-dosya" data-keywords="vardenk dosya yedek aktar tasima yeni telefon bilgisayar ice aktar disa aktar">
+          <span class="card-kicker">Taşınabilir Yedek</span>
+          <h2><code>.vardenk</code> Şifreli Dosya ile Cihaz Aktarımı</h2>
+          <p>Bulut hesabı kullanmadan eski cihazınızdan yeni telefonunuza veya bilgisayarınıza güvenli biçimde geçebilirsiniz.</p>
+          <ol>
+            <li>Eski cihazda Ayarlar -&gt; Veri &amp; Yedek ekranından <strong>Şifreli Yedek (.vardenk) Dışa Aktar</strong> düğmesine basın ve tek seferlik güçlü bir aktarım parolası belirleyin.</li>
+            <li>Oluşan <code>.vardenk</code> dosyasını USB, AirDrop veya güvenli mesajlaşma ile yeni cihaza kopyalayın (dosya asla PIN, GitHub token veya relay anahtarı içermez).</li>
+            <li>Yeni cihazda <strong>.vardenk Dosyası İçe Aktar</strong> seçip belirlediğiniz parolayı girin; tüm kayıtlar birleştirilir.</li>
+          </ol>
+        </article>
+
+        <article class="card" id="lan-ve-relay" data-keywords="lan wifi ayni ag esitleme sync relay bulut gist qr kod vdk-relay pin">
+          <span class="card-kicker">Çoklu Cihaz</span>
+          <h2>Aynı Wi-Fi LAN &amp; Sıfır-Bilgi Bulut Relay Eşitleme</h2>
+          <p>İki farklı tüketici dostu eşitleme yolu sunulur:</p>
+          <ul>
+            <li><strong>Aynı Wi-Fi LAN Eşitleme:</strong> Masaüstü Vardenk'te yerel LAN eşitlemeyi başlatın; üretilen 6 haneli tek kullanımlık PIN'i telefonunuzdaki Ayarlar -&gt; Eşitleme -&gt; Aynı Wi-Fi LAN sekmesine girin. Veri yerel ağdan dışarı çıkmaz.</li>
+            <li><strong>Sıfır-Bilgi Bulut Relay:</strong> Yeni anonim kasa oluşturun, E2EE parolanızı belirleyin ve oluşan <code>VDK-RELAY:...</code> QR kodunu diğer cihazınızla okutun. Sunucu yalnızca <code>vardenk-e2ee-v1</code> şifreli zarf kabul eder.</li>
+          </ul>
+        </article>
+
+        <article class="card" id="akilli-uygulama-denetimi" data-keywords="akilli uygulama denetimi smart app control engellendi yayimcisi dogrulanamadi hata exe kurulum store edge chrome pwa">
+          <span class="card-kicker">Windows 11 Güvenlik</span>
+          <h2>Windows 11 Akıllı Uygulama Denetimi (Smart App Control) Engeli</h2>
+          <p>Windows'ta karşılaşabileceğiniz iki farklı güvenlik ekranı vardır ve çözümleri farklıdır:</p>
+          <ul>
+            <li><strong>Klasik SmartScreen (mavi uyarı penceresi):</strong> <strong>Ek bilgi -&gt; Yine de çalıştır</strong> düğmesi vardır; açmadan önce <a href="./download.html#sha256">SHA256SUMS.txt</a> doğrulamasını yapabilirsiniz.</li>
+            <li><strong>Windows 11 Akıllı Uygulama Denetimi (koyu engel ekranı):</strong> Ticari imzası olmayan <code>.exe</code> kurulumlarında <strong>"Yayımcısı doğrulanamadığı için engellendi"</strong> yazar ve bu ekranda <strong>"Yine de çalıştır"</strong> düğmesi bulunmaz (öz-imzalı sertifikalar da bu katmanı geçemez).</li>
+          </ul>
+          <ol>
+            <li><strong>Anında Engelsiz Masaüstü Kurulumu (10 sn — Önerilen):</strong> <a href="./app/">Vardenk Web Uygulaması (./app/)</a> bağlantısını Microsoft Edge veya Google Chrome'da açın, adres çubuğunun sağındaki <strong>"Uygulamayı Yükle"</strong> simgesine tıklayın. Vardenk masaüstünüze ve Başlat menüsüne internetsiz çalışan tam ekran masaüstü uygulaması olarak sıfır güvenlik engeliyle kurulur.</li>
+            <li><strong>Microsoft Store Paketi (<code>.appx</code>):</strong> Microsoft Store üzerinden dağıtılan paket Microsoft'un kendi kök sertifikasıyla otomatik imzalanır ve Windows 11 Akıllı Uygulama Denetimi'nden engelsiz geçer.</li>
+          </ol>
+        </article>
+
+        <article class="card" id="guvenlik-uyarilari" data-keywords="smartscreen play protect uyari virus guvenli mi sha256 imza standard apk">
+          <span class="card-kicker">Kurulum Doğrulama</span>
+          <h2>Windows SmartScreen &amp; Android Play Protect Açıklaması</h2>
+          <p>Açık kaynaklı bağımsız kurulum paketleri geniş dağıtım itibarı oluşana kadar işletim sistemi korumaları tarafından "tanınmayan yayımcı" uyarısıyla durdurulabilir. Windows 11'de "Yine de çalıştır" tuşu görünmüyorsa <a href="#akilli-uygulama-denetimi">Akıllı Uygulama Denetimi rehberine</a> bakın.</p>
+          <ul>
+            <li><strong>Doğrulama:</strong> İndirdiğiniz <code>.exe</code> veya <code>.apk</code> dosyasının özetini <a href="./download.html#sha256">İndirme sayfasındaki SHA256SUMS.txt</a> ile karşılaştırın.</li>
+            <li><strong>Android Standard APK:</strong> Arka plan bildirim dinleyici, SMS okuma veya depolama izni talep etmez; Play Protect ile tam uyumludur.</li>
+            <li><strong>Kurulumsuz Seçenek:</strong> Herhangi bir ikili dosya çalıştırmak istemezseniz <a href="./app/">Vardenk Web PWA</a> sürümünü doğrudan Edge, Chrome veya Safari'den tek tıkla cihazınıza kurabilirsiniz.</li>
+          </ul>
+        </article>
+
+        <article class="card" id="veri-kurtarma" data-keywords="yedek kasa belgelerim indirilenler silindi sifirlama sqlite indexeddb">
+          <span class="card-kicker">Veri Güvenliği</span>
+          <h2>Otomatik 3 Katmanlı Yerel Yedek Kasası</h2>
+          <p>Vardenk, tarayıcı önbelleği kazara temizlense bile verinizi koruyacak birden fazla katman kullanır:</p>
+          <ul>
+            <li><strong>Windows Masaüstü:</strong> <code>Belgelerim/Vardenk-Yedekler</code> klasöründe son 14 günlük otomatik yedek ve sıfırlama öncesi <code>pre-reset</code> acil kasaları tutulur.</li>
+            <li><strong>Android:</strong> Uygulama içi güvenli kasaya ek olarak Android 10+ cihazlarda izinsiz <code>İndirilenler/Vardenk-Yedekler</code> klasörüne temizlenmiş yedek yazılır.</li>
+            <li><strong>Sıfırlama Koruması:</strong> Verileri sıfırlamadan hemen önce otomatik acil yedek oluşturulur.</li>
+          </ul>
+        </article>
+      </div>
+
+      <section class="contact-card">
+        <div>
+          <h2>Sorununuz devam ediyor mu?</h2>
+          <p>
+            Hata bildirimlerini veya özellik önerilerini GitHub Issues üzerinden paylaşabilir ya da doğrudan e-posta gönderebilirsiniz. Lütfen hata raporlarına kişisel finans dökümü, PIN veya kurtarma anahtarı eklemeyin.
+          </p>
+        </div>
+        <div class="contact-actions">
+          <a class="btn btn-primary" href="{{SUPPORT_URL}}" rel="noopener noreferrer" target="_blank">GitHub Issues Aç</a>
+          <a class="btn btn-secondary" href="mailto:{{SUPPORT_EMAIL}}">{{SUPPORT_EMAIL}}</a>
+        </div>
+      </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div><strong>Vardenk</strong> v{{VERSION}} · {{LEGAL_JURISDICTION}}</div>
+      <nav class="footer-links" aria-label="Alt bağlantılar">
+        <a href="./index.html">Ana Sayfa</a>
+        <a href="./download.html">İndir</a>
+        <a href="./privacy.html">Gizlilik Politikası</a>
+        <a href="./terms.html">Kullanım Koşulları</a>
+        <a href="https://github.com/{{GITHUB_REPO}}" rel="noopener noreferrer" target="_blank">GitHub</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var THEME_KEY = 'vardenk_site_theme';
+      var btn = document.getElementById('themeToggleBtn');
+      var iconDark = document.getElementById('themeIconDark');
+      var iconLight = document.getElementById('themeIconLight');
+      var csMeta = document.querySelector('meta[name="color-scheme"]');
+      var tcMeta = document.getElementById('metaThemeColor');
+      var lightMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+
+      function getOsTheme() {
+        return lightMql && lightMql.matches ? 'light' : 'dark';
+      }
+
+      function getSavedTheme() {
+        try {
+          var v = localStorage.getItem(THEME_KEY);
+          return v === 'light' || v === 'dark' ? v : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function syncTheme() {
+        var saved = getSavedTheme();
+        var scheme = saved || 'light dark';
+        var effective = saved || getOsTheme();
+        if (csMeta) csMeta.setAttribute('content', scheme);
+        if (tcMeta) tcMeta.setAttribute('content', effective === 'light' ? '#F6F8FA' : '#090B10');
+        if (iconDark && iconLight) {
+          iconDark.style.display = effective === 'dark' ? 'block' : 'none';
+          iconLight.style.display = effective === 'light' ? 'block' : 'none';
+        }
+        if (btn) {
+          btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+          btn.setAttribute('aria-label', effective === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç');
+        }
+      }
+
+      syncTheme();
+
+      if (btn) {
+        btn.addEventListener('click', function () {
+          var osTheme = getOsTheme();
+          var current = getSavedTheme() || osTheme;
+          var next = current === 'light' ? 'dark' : 'light';
+          try {
+            if (next === osTheme) {
+              localStorage.removeItem(THEME_KEY);
+            } else {
+              localStorage.setItem(THEME_KEY, next);
+            }
+          } catch (e) {}
+          syncTheme();
+        });
+      }
+
+      if (lightMql && typeof lightMql.addEventListener === 'function') {
+        lightMql.addEventListener('change', syncTheme);
+      }
+
+      window.addEventListener('storage', function (e) {
+        if (!e || !e.key || e.key === THEME_KEY) syncTheme();
+      });
+
+      // Turkish-aware local search filter
+      function foldTr(s) {
+        return String(s || '')
+          .toLocaleLowerCase('tr-TR')
+          .replace(/ı/g, 'i')
+          .replace(/ğ/g, 'g')
+          .replace(/ü/g, 'u')
+          .replace(/ş/g, 's')
+          .replace(/ö/g, 'o')
+          .replace(/ç/g, 'c');
+      }
+
+      var input = document.getElementById('helpSearchInput');
+      var cards = Array.prototype.slice.call(document.querySelectorAll('#helpCardsGrid .card'));
+      var emptyMsg = document.getElementById('helpEmptyMsg');
+      if (input) {
+        input.addEventListener('input', function () {
+          var q = foldTr(input.value.trim());
+          var visible = 0;
+          cards.forEach(function (card) {
+            var hay = foldTr((card.getAttribute('data-keywords') || '') + ' ' + (card.textContent || ''));
+            var match = !q || hay.indexOf(q) !== -1;
+            card.classList.toggle('is-hidden', !match);
+            if (match) visible++;
+          });
+          if (emptyMsg) emptyMsg.style.display = visible === 0 ? 'block' : 'none';
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

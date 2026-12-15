@@ -1,0 +1,317 @@
+name: Build Android APK & AAB
+
+on:
+  push:
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+    paths:
+      - 'kisisel_muhasebe.html'
+      - 'android/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/sync-web.mjs'
+      - 'scripts/build-tailwind.mjs'
+      - 'scripts/build-apk.mjs'
+      - 'scripts/optimize-visual-assets.mjs'
+      - 'web-mobile/**'
+      - 'vendor/**'
+      - 'tests/qa-verify.mjs'
+      - '.github/workflows/android-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: QA Verify & Build Android APKs + AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Set up Eclipse Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Detect compileSdkVersion & writable Android SDK cache path
+        run: |
+          COMPILE_SDK=35
+          if [ -f android/variables.gradle ]; then
+            PARSED=$(grep -oE 'compileSdkVersion\s*=\s*[0-9]+' android/variables.gradle | grep -oE '[0-9]+' || true)
+            if [ -n "$PARSED" ]; then
+              COMPILE_SDK="$PARSED"
+            fi
+          fi
+          ANDROID_SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          mkdir -p "${HOME}/.android-sdk-cache"
+          {
+            echo "COMPILE_SDK=${COMPILE_SDK}"
+            echo "ANDROID_SDK_DIR=${ANDROID_SDK_DIR}"
+            echo "ANDROID_SDK_CACHE_DIR=${HOME}/.android-sdk-cache"
+          } >> "$GITHUB_ENV"
+
+      - name: Cache Gradle packages & wrapper
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('android/**/*.gradle*', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Cache Android SDK platform & build-tools (dynamic API level)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.android-sdk-cache
+            /usr/local/lib/android/sdk/platforms/android-${{ env.COMPILE_SDK || '35' }}
+            /usr/local/lib/android/sdk/build-tools/${{ env.COMPILE_SDK || '35' }}.0.0
+          key: android-sdk-${{ runner.os }}-api${{ env.COMPILE_SDK || '35' }}-${{ hashFiles('android/variables.gradle') }}
+          restore-keys: |
+            android-sdk-${{ runner.os }}-api${{ env.COMPILE_SDK || '35' }}-
+
+      - name: Configure Android SDK & install platform/build-tools
+        run: |
+          ANDROID_SDK_DIR="${ANDROID_SDK_DIR:-${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}}"
+          if [ ! -d "$ANDROID_SDK_DIR" ]; then
+            echo "Android SDK directory not found at $ANDROID_SDK_DIR" >&2
+            exit 1
+          fi
+          SDKMANAGER_BIN="$(find "$ANDROID_SDK_DIR/cmdline-tools" -maxdepth 3 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$SDKMANAGER_BIN" ] && [ -x "$ANDROID_SDK_DIR/tools/bin/sdkmanager" ]; then
+            SDKMANAGER_BIN="$ANDROID_SDK_DIR/tools/bin/sdkmanager"
+          fi
+          if [ -z "$SDKMANAGER_BIN" ] || [ ! -x "$SDKMANAGER_BIN" ]; then
+            echo "sdkmanager binary not found under $ANDROID_SDK_DIR" >&2
+            exit 1
+          fi
+          SDKMANAGER_DIR="$(dirname "$SDKMANAGER_BIN")"
+          {
+            echo "ANDROID_HOME=${ANDROID_SDK_DIR}"
+            echo "ANDROID_SDK_ROOT=${ANDROID_SDK_DIR}"
+          } >> "$GITHUB_ENV"
+          {
+            echo "$SDKMANAGER_DIR"
+            echo "${ANDROID_SDK_DIR}/platform-tools"
+          } >> "$GITHUB_PATH"
+          COMPILE_SDK="${COMPILE_SDK:-35}"
+          echo "Using sdkmanager=$SDKMANAGER_BIN (ANDROID_SDK_DIR=$ANDROID_SDK_DIR, compileSdkVersion=$COMPILE_SDK)"
+          yes | "$SDKMANAGER_BIN" --sdk_root="$ANDROID_SDK_DIR" --licenses >/dev/null || true
+          if [ -d "${ANDROID_SDK_DIR}/platforms/android-${COMPILE_SDK}" ] && [ -d "${ANDROID_SDK_DIR}/build-tools/${COMPILE_SDK}.0.0" ]; then
+            echo "Android SDK platform android-${COMPILE_SDK} and build-tools ${COMPILE_SDK}.0.0 restored from cache."
+          else
+            "$SDKMANAGER_BIN" --sdk_root="$ANDROID_SDK_DIR" "platform-tools" "platforms;android-${COMPILE_SDK}" "build-tools;${COMPILE_SDK}.0.0"
+          fi
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Sync web assets to www/
+        run: node scripts/sync-web.mjs
+
+      - name: Run QA verification suite
+        run: npm run qa:verify
+
+      - name: Sync Capacitor Android project
+        run: npx cap sync android
+
+      - name: Run Android JVM unit tests
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew testStandardDebugUnitTest --no-daemon
+
+      - name: Configure release signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          KS_PATH="${GITHUB_WORKSPACE}/android/butcepro-release.jks"
+          IS_TAG_RELEASE="false"
+          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+            IS_TAG_RELEASE="true"
+          fi
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KS_PATH"
+            KS_PASS="${ANDROID_KEYSTORE_PASSWORD:-butcepro2026}"
+            K_ALIAS="${ANDROID_KEY_ALIAS:-butcepro}"
+            K_PASS="${ANDROID_KEY_PASSWORD:-$KS_PASS}"
+            echo "Using repository secret keystore."
+            echo "STRICT_RELEASE_SIGNING=true" >> "$GITHUB_ENV"
+          elif [ "$IS_TAG_RELEASE" = "true" ]; then
+            echo "ERROR: Tag release (${GITHUB_REF}) requires ANDROID_KEYSTORE_BASE64 secret. Refusing to sign a release tag with an ephemeral keystore." >&2
+            echo "STRICT_RELEASE_SIGNING=true" >> "$GITHUB_ENV"
+            exit 1
+          else
+            KS_PASS="ephemeral-ci-$(date +%s)"
+            K_ALIAS="butcepro"
+            K_PASS="$KS_PASS"
+            keytool -genkeypair -v \
+              -keystore "$KS_PATH" \
+              -storetype PKCS12 \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 365 \
+              -alias "$K_ALIAS" \
+              -storepass "$KS_PASS" \
+              -keypass "$K_PASS" \
+              -dname "CN=ButcePro CI, OU=Mobile, O=ButcePro, L=Istanbul, ST=Istanbul, C=TR"
+            echo "Generated ephemeral CI release keystore (non-tag build only)."
+            echo "STRICT_RELEASE_SIGNING=false" >> "$GITHUB_ENV"
+          fi
+          {
+            echo "BUTCEPRO_KEYSTORE_PATH=${KS_PATH}"
+            echo "BUTCEPRO_KEYSTORE_PASSWORD=${KS_PASS}"
+            echo "BUTCEPRO_KEYSTORE_ALIAS=${K_ALIAS}"
+            echo "BUTCEPRO_KEY_ALIAS=${K_ALIAS}"
+            echo "BUTCEPRO_KEY_PASSWORD=${K_PASS}"
+          } >> "$GITHUB_ENV"
+
+      - name: Build Standard & Full APKs + Release AAB
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleStandardDebug assembleStandardRelease assembleFullRelease bundleFullRelease --no-daemon \
+            -PSTRICT_RELEASE_SIGNING="${STRICT_RELEASE_SIGNING:-false}" \
+            -PBUTCEPRO_KEYSTORE_PATH="$BUTCEPRO_KEYSTORE_PATH" \
+            -PBUTCEPRO_KEYSTORE_PASSWORD="$BUTCEPRO_KEYSTORE_PASSWORD" \
+            -PBUTCEPRO_KEYSTORE_ALIAS="$BUTCEPRO_KEYSTORE_ALIAS" \
+            -PBUTCEPRO_KEY_ALIAS="$BUTCEPRO_KEY_ALIAS" \
+            -PBUTCEPRO_KEY_PASSWORD="$BUTCEPRO_KEY_PASSWORD"
+
+      - name: Verify release APK + AAB signatures, Play Protect manifest & stage artifacts
+        run: |
+          DEBUG_APK="android/app/build/outputs/apk/standard/debug/app-standard-debug.apk"
+          STD_DIR="android/app/build/outputs/apk/standard/release"
+          SIGNED_STD="${STD_DIR}/app-standard-release.apk"
+          UNSIGNED_STD="${STD_DIR}/app-standard-release-unsigned.apk"
+          FULL_DIR="android/app/build/outputs/apk/full/release"
+          SIGNED_FULL="${FULL_DIR}/app-full-release.apk"
+          UNSIGNED_FULL="${FULL_DIR}/app-full-release-unsigned.apk"
+          AAB_SRC="android/app/build/outputs/bundle/fullRelease/app-full-release.aab"
+
+          mkdir -p dist/apk
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1 || true)"
+          AAPT2="$(find "${ANDROID_HOME}/build-tools" -name aapt2 | sort -V | tail -n 1 || true)"
+
+          if [ ! -f "$SIGNED_STD" ] && [ -f "$UNSIGNED_STD" ] && [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" sign \
+              --ks "$BUTCEPRO_KEYSTORE_PATH" \
+              --ks-pass "pass:${BUTCEPRO_KEYSTORE_PASSWORD}" \
+              --ks-key-alias "$BUTCEPRO_KEY_ALIAS" \
+              --key-pass "pass:${BUTCEPRO_KEY_PASSWORD}" \
+              --out "$SIGNED_STD" \
+              "$UNSIGNED_STD"
+          fi
+          if [ ! -f "$SIGNED_FULL" ] && [ -f "$UNSIGNED_FULL" ] && [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" sign \
+              --ks "$BUTCEPRO_KEYSTORE_PATH" \
+              --ks-pass "pass:${BUTCEPRO_KEYSTORE_PASSWORD}" \
+              --ks-key-alias "$BUTCEPRO_KEY_ALIAS" \
+              --key-pass "pass:${BUTCEPRO_KEY_PASSWORD}" \
+              --out "$SIGNED_FULL" \
+              "$UNSIGNED_FULL"
+          fi
+
+          if [ -z "$APKSIGNER" ]; then
+            echo "apksigner not found under ${ANDROID_HOME}/build-tools" >&2
+            exit 1
+          fi
+          "$APKSIGNER" verify --print-certs "$SIGNED_STD"
+          "$APKSIGNER" verify --print-certs "$SIGNED_FULL"
+          jarsigner -verify -verbose -certs "$AAB_SRC" >/dev/null
+
+          cp "$DEBUG_APK" dist/apk/Vardenk-debug.apk
+          cp "$SIGNED_STD" dist/apk/Vardenk-android.apk
+          cp "$SIGNED_FULL" dist/apk/Vardenk-full.apk
+          cp "$AAB_SRC" dist/apk/Vardenk-release.aab
+
+          STD_MAPPING="android/app/build/outputs/mapping/standardRelease/mapping.txt"
+          FULL_MAPPING="android/app/build/outputs/mapping/fullRelease/mapping.txt"
+          if [ -f "$STD_MAPPING" ]; then
+            cp "$STD_MAPPING" dist/apk/mapping-standardRelease.txt
+          fi
+          if [ -f "$FULL_MAPPING" ]; then
+            cp "$FULL_MAPPING" dist/apk/mapping-fullRelease.txt
+          fi
+
+          if [ -z "$AAPT2" ]; then
+            echo "aapt2 not found under ${ANDROID_HOME}/build-tools" >&2
+            exit 1
+          fi
+          STD_MANIFEST_TREE="$("$AAPT2" dump xmltree dist/apk/Vardenk-android.apk --file AndroidManifest.xml)"
+          for FORBIDDEN in BIND_NOTIFICATION_LISTENER_SERVICE NotificationListenerService POST_NOTIFICATIONS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS WRITE_EXTERNAL_STORAGE READ_EXTERNAL_STORAGE MANAGE_EXTERNAL_STORAGE; do
+            if printf '%s' "$STD_MANIFEST_TREE" | grep -Fq "$FORBIDDEN"; then
+              echo "ERROR: Standard APK AndroidManifest.xml contains forbidden symbol: $FORBIDDEN" >&2
+              exit 1
+            fi
+          done
+          echo "Play Protect manifest gate PASSED: 0 forbidden symbols in dist/apk/Vardenk-android.apk"
+
+          node --input-type=module -e "import { verifyStandardDexSecurityGate } from './scripts/build-apk.mjs'; verifyStandardDexSecurityGate('dist/apk/Vardenk-android.apk');"
+
+          ls -lh dist/apk/Vardenk-debug.apk dist/apk/Vardenk-android.apk dist/apk/Vardenk-full.apk dist/apk/Vardenk-release.aab
+          (cd dist/apk && sha256sum Vardenk-android.apk Vardenk-full.apk Vardenk-release.aab > SHA256SUMS-android.txt)
+          cat dist/apk/SHA256SUMS-android.txt
+
+      - name: Upload APK, AAB, SHA256SUMS & R8 mapping artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: vardenk-android-releases
+          path: |
+            dist/apk/Vardenk-debug.apk
+            dist/apk/Vardenk-android.apk
+            dist/apk/Vardenk-full.apk
+            dist/apk/Vardenk-release.aab
+            dist/apk/SHA256SUMS-android.txt
+            dist/apk/mapping-*.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Ensure GitHub Release exists without parallel 422 race (tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          for ATTEMPT in 1 2 3 4 5 6; do
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              echo "GitHub Release ${TAG} already exists; ready to upload Android assets."
+              exit 0
+            fi
+            if [ "$ATTEMPT" -le 4 ]; then
+              echo "Waiting for primary release creation for ${TAG} (attempt ${ATTEMPT}/6)..."
+              sleep 15
+            else
+              echo "Creating GitHub Release ${TAG} idempotently..."
+              gh release create "$TAG" --generate-notes || true
+            fi
+          done
+
+      - name: Publish direct APK, AAB & SHA256SUMS-android to GitHub Release (tags)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          overwrite_files: true
+          generate_release_notes: false
+          files: |
+            dist/apk/Vardenk-android.apk
+            dist/apk/Vardenk-full.apk
+            dist/apk/Vardenk-release.aab
+            dist/apk/SHA256SUMS-android.txt

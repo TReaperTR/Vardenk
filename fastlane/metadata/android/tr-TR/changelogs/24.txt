@@ -1,0 +1,4 @@
+Vardenk v5.2.0 — Sade Hesap Hareketleri ve Akıcı Ekstre:
+- İşlemler ekranı modern mobil bankacılık tarzında sadeleştirildi: tek dokunuşlu Tümü / Gider / Gelir hızlı sekmeleri ve birleşik ince çizgili ekstre satırları.
+- Hızlı işlem girişi ve gelişmiş filtre paneli varsayılan kapalı çekmecelere alındı; tutar üzerine dokunarak hızlı düzenleme eklendi.
+- Android sürüm altyapısı v5.2.0 (versionCode 24) ile güncellendi ve 22/22 birim testi doğrulandı.

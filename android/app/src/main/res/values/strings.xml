@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Vardenk</string>
+    <string name="title_activity_main">Vardenk</string>
+    <string name="package_name">com.butcepro.app</string>
+    <string name="custom_url_scheme">com.butcepro.app</string>
+    <string name="notification_listener_label">Vardenk Banka Bildirim Dinleyici</string>
+    <string name="widget_name">Vardenk Finans Özeti</string>
+    <string name="widget_description">Net varlık, kalan bütçe, günlük limit ve 15 sn hızlı işlem kısayolu</string>
+    <string name="widget_compact_name">Vardenk Günlük Limit (2x1)</string>
+    <string name="widget_compact_description">Kompakt günlük güvenli limit ve hızlı işlem kısayolu</string>
+    <string name="quick_tile_label">Vardenk 15 sn</string>
+</resources>

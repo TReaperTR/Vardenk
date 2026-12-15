@@ -1,0 +1,5 @@
+Vardenk v8.0.0 — For Everyone 2026:
+- Added 6 adaptive user personas: Personal, Shopkeeper, Household, Senior 65+, University Student, and Youth.
+- Enhanced universal accessibility with adjustable text scaling (Normal / Large / Extra Large) and 48px touch targets.
+- Upgraded to native ECMA-376 .xlsx Excel export, dynamic relative dates, and a modernized core architecture.
+- Updated Android runtime metadata to v8.0.0 (versionCode 27) with 22/22 unit tests verified.

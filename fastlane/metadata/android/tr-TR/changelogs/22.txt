@@ -1,0 +1,5 @@
+Vardenk v5.0.0 — Genel Yayın Sürümü:
+- Sıfır-Bilgi E2EE Cloud Relay, aynı Wi-Fi LAN eşitleme ve parolalı .vardenk şifreli yedek dosyası desteği eklendi.
+- İlk Kurulum sihirbazına Bireysel, Esnaf ve Karma profil şablonları ile Türkçe/İngilizce dil temeli eklendi.
+- Kullanım Koşulları ve anonim tanılama paketi eklendi.
+- Android yerel kasa ve SQLite katmanında yeni relay/E2EE gizli anahtarları için derin temizlik ve 22/22 birim testi doğrulandı.

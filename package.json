@@ -1,0 +1,62 @@
+{
+  "name": "butcepro-mobile",
+  "version": "8.0.0",
+  "private": true,
+  "main": "desktop/electron-main.cjs",
+  "description": "Vardenk — Kişisel Finans, Android APK/AAB & Windows Masaüstü (.exe) Uygulaması",
+  "scripts": {
+    "build:core": "node scripts/sync-core-modules.mjs",
+    "build:css": "node scripts/build-tailwind.mjs",
+    "build:site": "node scripts/build-public-site.mjs",
+    "relay:start": "node cloud-relay/server.mjs",
+    "sync:web": "node scripts/sync-web.mjs",
+    "cap:sync": "node scripts/sync-web.mjs && npx cap sync android",
+    "pc": "node scripts/sync-web.mjs && npx electron .",
+    "pc:exe": "node scripts/sync-web.mjs && node scripts/build-desktop.mjs",
+    "pc:store-assets": "node scripts/generate-store-assets.mjs",
+    "pc:msix": "node scripts/sync-web.mjs && node scripts/build-msix.mjs",
+    "pc:web": "node scripts/pc-server.mjs",
+    "pc:serve": "node scripts/pc-server.mjs --no-open",
+    "pc:shortcut": "node scripts/install-pc-shortcut.mjs",
+    "pc:install-phone": "node scripts/pc-server.mjs --share-apk",
+    "pc:cert:create": "node scripts/setup-local-signing-cert.mjs --create",
+    "pc:cert:trust": "node scripts/setup-local-signing-cert.mjs --trust",
+    "pc:cert:status": "node scripts/setup-local-signing-cert.mjs --status",
+    "pc:exe:signed": "node scripts/sync-web.mjs && node scripts/build-desktop.mjs --sign-local",
+    "pc:verify-sign": "node scripts/sign-windows.mjs --verify",
+    "android:apk": "node scripts/build-apk.mjs",
+    "android:apk:debug": "node scripts/build-apk.mjs --debug",
+    "android:apk:release": "node scripts/build-apk.mjs --release",
+    "android:apk:full": "node scripts/build-apk.mjs --full",
+    "android:aab": "node scripts/build-apk.mjs --aab",
+    "android:release-all": "node scripts/build-apk.mjs --all",
+    "preqa:verify": "npm run build:site",
+    "qa:verify": "node tests/qa-verify.mjs",
+    "qa:ui-audit": "node scripts/sync-web.mjs && node scripts/run-ui-audit.mjs",
+    "qa:e2e": "node scripts/run-e2e-audit.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.0",
+    "@capacitor/app": "^7.1.0",
+    "@capacitor/core": "^7.6.0",
+    "@capacitor/network": "^7.0.4",
+    "@capacitor/splash-screen": "^7.0.4",
+    "@capacitor/status-bar": "^7.0.6",
+    "chart.js": "4.4.1",
+    "jsqr": "1.4.0",
+    "qrcode-generator": "2.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.0",
+    "electron": "^45.4.1",
+    "electron-builder": "^26.18.0",
+    "rcedit": "^5.0.2",
+    "tailwindcss": "3.4.17",
+    "typescript": "^5.9.3"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TReaperTR/Vardenk.git"
+  }
+}

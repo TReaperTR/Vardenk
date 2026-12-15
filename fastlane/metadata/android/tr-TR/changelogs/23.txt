@@ -1,0 +1,4 @@
+Vardenk v5.1.0 — Sade Alım Kontrolü ve Adım Adım Karar:
+- Bunu Alabilir miyim? ekranı 3 adımlı sade karar sihirbazıyla yenilendi: önce net karar özeti, ayrıntılı karşılaştırma ve projeksiyon tabloları tek dokunuşla açılan katlanabilir panellerde.
+- Peşin, taksitli ve peşinatlı senaryolar dar mobil ekranlarda taşma olmadan daha rahat okunur hale getirildi.
+- Sürüm altyapısı v5.1.0 (versionCode 23) ile güncellendi ve 22/22 Android birim testi doğrulandı.

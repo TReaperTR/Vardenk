@@ -1,0 +1,5 @@
+Vardenk v8.0.0 — Herkes İçin 2026:
+- 6 uyarlanabilir profil eklendi: Bireysel, Esnaf, Ev Ekonomisi, Emekli 65+, Üniversiteli ve Genç.
+- Büyük yazı ölçeği (Normal / Büyük / Çok Büyük) ve 48px rahat dokunma hedefleriyle erişilebilirlik güçlendirildi.
+- Gerçek .xlsx Excel dışa aktarımı, dinamik göreli tarihler ve yenilenen modern çekirdek altyapısı eklendi.
+- Android sürüm altyapısı v8.0.0 (versionCode 27) ile güncellendi ve 22/22 birim testi doğrulandı.

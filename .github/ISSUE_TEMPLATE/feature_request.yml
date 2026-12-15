@@ -1,0 +1,47 @@
+name: Özellik Önerisi
+description: Vardenk için yeni bir özellik veya kullanım kolaylığı iyileştirmesi önerin.
+title: "[Öneri]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Vardenk yerel öncelikli, reklamsız ve gizlilik odaklı bir kişisel & esnaf finans uygulamasıdır. Önerinizi aşağıdaki alanlarla netleştirebilirsiniz.
+
+  - type: dropdown
+    id: persona
+    attributes:
+      label: Kullanım Profili
+      description: Bu özellik en çok hangi kullanım biçimine fayda sağlar?
+      options:
+        - Bireysel / Kişisel Bütçe
+        - Küçük İşletme / Esnaf Kasası
+        - Aile / Ev Bütçesi
+        - Çoklu Cihaz Eşitleme / Yedekleme
+        - Masaüstü / Mobil Erişilebilirlik
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Çözülmek İstenen İhtiyaç
+      description: Günlük kullanımda sizi yavaşlatan veya eksik hissettiğiniz durum nedir?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Önerilen Çözüm
+      description: Özelliğin nasıl çalışmasını istersiniz?
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: offline_fit
+    attributes:
+      label: Gizlilik ve Çevrimdışı Uyum
+      options:
+        - label: Bu önerinin reklamsız ve yerel öncelikli (çevrimdışı çalışabilir) ilkeyle uyumlu olduğunu düşünüyorum.
+          required: false
