@@ -1,14 +1,33 @@
-<img src="web-mobile/icon.svg" width="74" height="74" alt="Vardenk">
+[![Vardenk · Ev bütçen ayrı, dükkân kasan ayrı. Tanıtım sayfasına git.](site/media/vardenk.png)](https://treapertr.github.io/Vardenk/)
+
+[**Örnekle dene**](https://treapertr.github.io/Vardenk/) · [Uygulama turu](https://treapertr.github.io/Vardenk/#tur) · [English guide](README.en.md) · [Test sonuçları](https://github.com/TReaperTR/Vardenk/actions/workflows/verify.yml) · [Katkı rehberi](CONTRIBUTING.md) · [MIT lisansı](LICENSE)
 
 # Vardenk
 
-[English guide](README.en.md) · [Kontrol sonuçları](https://github.com/TReaperTR/Vardenk/actions/workflows/verify.yml) · [Katkı rehberi](CONTRIBUTING.md) · [MIT lisansı](LICENSE)
+Sabah ev için markete uğradın. Öğleden sonra dükkânda bir satış yaptın. Vardenk iki kaydı aynı cihazda ayrı tutar. Kişisel hesabında yaklaşan faturaları, işletme hesabında kasayı ve müşterilerinden alacaklarını görebilirsin.
 
-Kişisel bütçeni, evin giderlerini veya dükkânın günlük kasasını aynı uygulamadan takip et. Gelir ve giderlerini internet olmadan kaydedebilir, kişisel ve işletme hesaplarını ayrı tutabilir ve kayıtlarını Excel dosyasına aktarabilirsin.
+**[450 ₺ market harcaması ve 850 ₺ nakit satışla dene.](https://treapertr.github.io/Vardenk/)** Tanıtımda yalnızca örnek tutarlar kullanılır. Kendi bilgilerini girmeden iki işlemi de geri alabilirsin.
 
-Bu depoda Vardenk 8.0.0'ın **kaynak kodu** bulunuyor. Başlamak için mağaza hesabı, banka bağlantısı veya eşitleme hizmeti gerekmiyor. Çevrimiçi fiyat sorguları, güncelleme denetimi ve isteğe bağlı eşitleme ağ erişimi kullanabilir.
+## Telefonda üç farklı kullanım
+
+| [Ev ekonomisi](site/media/ev.png) | [Dükkân kasası](site/media/kasa.png) | [Üniversiteli](site/media/burs.png) |
+| :--- | :--- | :--- |
+| [![Evde kalan 29.400 ₺ ve bekleyen faturalar](site/media/ev.png)](site/media/ev.png) | [![Nakit satış, kartlı satış, veresiye ve gün sonu](site/media/kasa.png)](site/media/kasa.png) | [![Burs gelirinden ders ekipmanına ayrılan tutar](site/media/burs.png)](site/media/burs.png) |
+| Kira ve faturaları ayırınca ne kaldığını gör. | Satışı kaydet, veresiye ödemelerini izle. | Birikim hedefine küçük tutarlar ekle. |
+
+[Altı telefon modunu karşılaştır](https://treapertr.github.io/Vardenk/#modlar) · [Kart ve taksitleri incele](site/media/masaKart.png) · [Birikimlerini takip et](site/media/masaHedef.png)
+
+## Bilgisayarda ayın özeti
+
+[![Vardenk aylık özetinde gelir, gider, bir önceki ayla karşılaştırma ve yaklaşan ödemeler](site/media/masa.png)](https://treapertr.github.io/Vardenk/#tur)
+
+Uygulama ekranları Vardenk 8.0.0’ın kendi örnek kayıtlarıyla alındı. Gelir ve giderleri çevrimdışı ekleyebilir, Türkçe aramayla eski hareketleri bulabilir ve raporlarını Excel’e aktarabilirsin.
+
+**Kayıtların cihazında tutulur.** Başlamak için banka bağlantısı veya üyelik gerekmez. Çevrimiçi fiyat sorguları, güncellemeler ve isteğe bağlı eşitleme ağ erişimi kullanabilir. Cihaz değiştirmeden veya tarayıcı verilerini temizlemeden önce bir `.vardenk` yedeği al.
 
 ## Bilgisayarında dene
+
+Yukarıdaki tanıtım, yalnızca örneklerle çalışır. Tam uygulamanın **kaynak kodu** bu depoda. Hazır bir kurulum dosyası veya uygulama mağazası yayını bulunmuyor.
 
 Node.js 24 ve npm ile aşağıdaki komutları çalıştır. İlk denemede ayrı bir tarayıcı profili ve örnek kayıtlar kullan.
 

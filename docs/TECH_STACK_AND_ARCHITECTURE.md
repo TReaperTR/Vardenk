@@ -74,6 +74,13 @@ yazılmıştır. Harici C++/NDK veya üçüncü taraf SQLite paketi kullanılmaz
 
 ## 2. Tek Kaynak Akışı (`kisisel_muhasebe.html -> www/ -> dist/public-site/`)
 
+GitHub Pages tanıtımı ayrı bir çıktıdır. `node scripts/build-public-site.mjs --tour-only`
+komutu yalnızca `dist/tour/` içine tanıtım sayfasını, yerel yazı tiplerini,
+örnek ekranları ve bunları çalıştıran dosyaları alır. İki örnek işlem sayfa
+belleğinde tutulur. Tur, uygulamanın depolama alanlarını kullanmaz. GitHub Pages
+iş akışında `include_app` varsayılan olarak kapalıdır. Tam portalı hazırlamak
+için `npm run build:site` komutu korunur.
+
 Vardenk'te hem Windows/macOS/Linux masaüstü uygulaması hem Android APK/AAB hem
 herkese açık web/PWA portalı (`dist/public-site/app/`) hem de yerel PC sunucusu
 (`scripts/pc-server.mjs`) **birebir aynı** `www/` çıktısını çalıştırır:

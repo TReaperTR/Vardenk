@@ -7,6 +7,8 @@
 
 ## Açık kaynak dağıtımı · 15 Aralık 2026
 
+- [Tanıtım sayfası](https://treapertr.github.io/Vardenk/) ev bütçesiyle dükkân kasasını iki geri alınabilir örnekle anlatıyor. Beş bilgisayar görünümü ve altı telefon modu, uygulamanın örnek kayıtlarıyla gösteriliyor.
+
 - Vardenk 8.0.0 kaynakları ilk kez ayrı bir herkese açık depoda sunuldu. Aşağıdaki eski sürüm notları uygulamanın gelişimini anlatır. Bu depodaki herkese açık yayın geçmişi bugün başlar.
 - Paket kimlikleri ve depolama anahtarları korundu. Destek ve güncelleme bağlantıları Vardenk deposuna yönlendirildi. Kişisel bilgisayara bağlı görsel dosya yolları kaldırıldı.
 - Kaynak denetimi ile dağıtım işlemleri ayrıldı. Varsayılan dala gönderim site, mağaza veya imzalı paket yayımlamaz.

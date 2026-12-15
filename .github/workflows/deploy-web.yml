@@ -1,50 +1,58 @@
-name: Deploy Public Web & PWA (GitHub Pages)
+name: Deploy Vardenk (GitHub Pages)
 
 on:
   workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+    inputs:
+      include_app:
+        description: Include full web app and download portal
+        type: boolean
+        required: false
+        default: false
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
-  build-and-deploy:
-    name: Build & Deploy Vardenk Public Site + PWA
+  build:
+    name: Build selected pages
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Build standalone product tour
+        if: ${{ !inputs.include_app }}
+        run: |
+          node --check site/tour.js
+          node scripts/build-public-site.mjs --tour-only
+      - name: Build full portal and offline app
+        if: ${{ inputs.include_app }}
+        run: |
+          npm ci
+          npm run build:site
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ inputs.include_app && 'dist/public-site' || 'dist/tour' }}
+  deploy:
+    name: Publish selected pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-          cache: 'npm'
-
-      - name: Install build dependencies (Tailwind CSS CLI)
-        run: npm ci
-
-      - name: Build public website & offline PWA bundle
-        run: node scripts/build-public-site.mjs
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist/public-site
-
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

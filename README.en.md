@@ -1,8 +1,20 @@
 # Vardenk
 
-[Guide in Turkish](README.md) · [Source checks](https://github.com/TReaperTR/Vardenk/actions/workflows/verify.yml) · [MIT](LICENSE) · [Private security reports](https://github.com/TReaperTR/Vardenk/security/advisories/new)
+[**Explore the interactive tour**](https://treapertr.github.io/Vardenk/) · [Guide in Turkish](README.md) · [Source checks](https://github.com/TReaperTR/Vardenk/actions/workflows/verify.yml) · [MIT](LICENSE) · [Private security reports](https://github.com/TReaperTR/Vardenk/security/advisories/new)
 
 Vardenk is a local-first personal finance and small business app. Record a purchase, follow a savings goal or close the till for the day. The same interface runs on Android, desktop and the web. The interface and most documentation are in Turkish.
+
+[![Monthly overview showing household income, expenses, upcoming bills and the spending chart](site/media/masa.png)](https://treapertr.github.io/Vardenk/#tur)
+
+## Try two transactions
+
+Open the [Turkish product tour](https://treapertr.github.io/Vardenk/), choose **Örnekle dene**, then select **Market alışverişi**. The household balance drops by 450 TRY. Select **Nakit satış** to add 850 TRY to the shop till. Each action affects just one balance. Closing the demo clears both actions.
+
+| [Household bills](site/media/ev.png) | [Cash sales and store credit](site/media/kasa.png) | [Student savings goal](site/media/burs.png) |
+| :--- | :--- | :--- |
+| ![Household budget after bills](site/media/ev.png) | ![Shop till and daily sales](site/media/kasa.png) | ![Student budget and savings](site/media/burs.png) |
+
+The [six phone views](https://treapertr.github.io/Vardenk/#modlar) and [five desktop views](https://treapertr.github.io/Vardenk/#tur) are screenshots from version 8.0.0 with fictional records. The interactive example is a standalone illustration of account separation. To work with a full local ledger, follow the steps below.
 
 ## Run locally
 

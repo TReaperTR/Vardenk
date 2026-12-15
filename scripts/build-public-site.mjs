@@ -122,8 +122,9 @@ function ensureWwwFresh({ forceSync = false } = {}) {
   }
 }
 
-function renderTemplate(content, config) {
+function renderTemplate(content, config, tourOnly = false) {
   const replacements = {
+    '{{PORTAL_LINKS}}': tourOnly ? '' : '<a href="./app/">Uygulamayı aç</a><a href="./download.html">İndir</a><a href="./support.html">Destek</a><a href="./terms.html">Koşullar</a>',
     '{{BRAND_NAME}}': String(config.brandName),
     '{{VERSION}}': String(config.version),
     '{{PUBLIC_WEB_URL}}': String(config.publicWebUrl),
@@ -312,6 +313,44 @@ function verifyBuildOutputs(outDir) {
   return checkedSourceFiles.length;
 }
 
+function copyTourResources(outDir) {
+  fs.copyFileSync(path.join(WEB_MOBILE_DIR, 'icon.svg'), path.join(outDir, 'icon.svg'));
+  copyDirectory(path.join(VENDOR_DIR, 'fonts'), path.join(outDir, 'vendor', 'fonts'));
+  fs.copyFileSync(path.join(VENDOR_DIR, 'fonts.css'), path.join(outDir, 'vendor', 'fonts.css'));
+}
+
+// An independent allowlist for the public tour. No app bundle, service worker,
+// installer links, user state or third-party assets are part of this target.
+export function buildTour() {
+  const config = loadPublicConfig();
+  const outDir = path.join(ROOT_DIR, 'dist', 'tour');
+  const siteText = file => renderTemplate(fs.readFileSync(path.join(SITE_SRC_DIR, file), 'utf8'), config, true);
+  const page = siteText('index.html');
+  assertZeroRemoteAssetTags(page, 'tour');
+  if (/\{\{[A-Z0-9_]+\}\}|<form\b|(?:href|src)="\.\/(?:app\/|download\.html)/i.test(page)) {
+    throw new Error('Unexpected application link, form or unexpanded token in product tour');
+  }
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(path.join(outDir, 'media'), { recursive: true });
+  const media = new Set(['ev-ve-dukkan.webp', 'vardenk.png']);
+  for (const [, name] of page.matchAll(/data-(?:profile|shot)="([a-zA-Z]+)"/g)) media.add(name + '.png');
+  for (const file of media) {
+    fs.copyFileSync(path.join(SITE_SRC_DIR, 'media', file), path.join(outDir, 'media', file));
+  }
+  for (const file of ['tour.css', 'tour.js', 'robots.txt', 'index.html']) {
+    fs.writeFileSync(path.join(outDir, file), siteText(file));
+  }
+  copyTourResources(outDir);
+  fs.writeFileSync(path.join(outDir, '.nojekyll'), '');
+  fs.writeFileSync(path.join(outDir, 'sitemap.xml'),
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>' +
+    config.publicWebUrl + '</loc></url></urlset>\n');
+  for (const [, file] of page.matchAll(/(?:href|src)="\.\/([^"]+)"/g)) {
+    if (!fs.existsSync(path.join(outDir, file))) throw new Error('Missing local tour file: ' + file);
+  }
+  console.log('[tour] Built ' + media.size + ' images, local fonts and static tour in dist/tour');
+}
+
 export function buildPublicSite({
   outDir = DEFAULT_OUT_DIR,
   forceSync = false,
@@ -335,6 +374,7 @@ export function buildPublicSite({
 
   // 1. Copy site/* with config placeholder injection
   copyDirectory(SITE_SRC_DIR, outDir, (raw) => renderTemplate(raw, config));
+  copyTourResources(outDir);
 
   // 2. Copy privacy.html, icons/, assets/, favicon.ico from web-mobile/
   fs.copyFileSync(path.join(WEB_MOBILE_DIR, 'privacy.html'), path.join(outDir, 'privacy.html'));
@@ -381,5 +421,6 @@ const isDirectExecution =
 
 if (isDirectExecution) {
   const forceSync = process.argv.includes('--force-sync');
-  buildPublicSite({ forceSync });
+  if (process.argv.includes('--tour-only')) buildTour();
+  else buildPublicSite({ forceSync });
 }

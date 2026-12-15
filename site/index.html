@@ -1,1389 +1,252 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="tr">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#090B10" id="metaThemeColor" />
-  <meta name="description" content="Vardenk — Yerel öncelikli kişisel bütçe ve esnaf kasa uygulaması. Sıfır reklam, sıfır izleyici, 10.000+ işlem SQLite hızı ve isteğe bağlı sıfır-bilgi E2EE eşitleme." />
-  <meta property="og:title" content="Vardenk — Gelir, gider ve varlık: tek dengede." />
-  <meta property="og:description" content="Kişisel bütçeniz ve esnaf kasanız tamamen cihazınızda. Çevrimdışı PWA, Windows masaüstü ve Android tek dengede." />
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="{{PUBLIC_WEB_URL}}" />
-  <link rel="canonical" href="{{PUBLIC_WEB_URL}}" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%23111827'/%3E%3Cpath d='M32 48h34l21.9 54-27.8 7z' fill='%2310B981'/%3E%3Cpath d='M126 48l34-10-21.6 51.4-32.5 8.1z' fill='%2334D399'/%3E%3Cpath d='M64.7 118.8L92 112l4 10 5-12.2 32.2-8.1L112 152H80z' fill='%2310B981'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
-  <link rel="stylesheet" href="./app/vendor/fonts.css" />
-  <title>Vardenk — Gelir, gider ve varlık: tek dengede</title>
-  <meta name="color-scheme" content="light dark" />
-  <script>
-    (function () {
-      try {
-        var saved = localStorage.getItem('vardenk_site_theme');
-        var csMeta = document.querySelector('meta[name="color-scheme"]');
-        var tcMeta = document.getElementById('metaThemeColor');
-        var scheme = saved === 'light' || saved === 'dark' ? saved : 'light dark';
-        if (csMeta) csMeta.setAttribute('content', scheme);
-        var prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-        var isLight = scheme === 'light' || (scheme === 'light dark' && prefersLight);
-        if (tcMeta) tcMeta.setAttribute('content', isLight ? '#F6F8FA' : '#090B10');
-      } catch (e) {}
-    })();
-  </script>
-  <style>
-    :root {
-      color-scheme: light dark;
-      interpolate-size: allow-keywords;
-      accent-color: var(--accent);
-      --canvas: #090B10;
-      --mat-base: #10141D;
-      --mat-raised: #161C28;
-      --mat-subtle: #1C2434;
-      --hairline: #232C3E;
-      --hairline-strong: #313E56;
-      --text: #F3F5FA;
-      --text-secondary: #CBD5E1;
-      --muted: #94A3B8;
-      --accent: #10B981;
-      --accent-hover: #059669;
-      --accent-text: #34D399;
-      --accent-tint: rgba(16, 185, 129, 0.12);
-      --accent-border: rgba(52, 211, 153, 0.28);
-      --badge-bg: #111827;
-      --badge-v1: #10B981;
-      --badge-v2: #34D399;
-      --header-bg: rgba(9, 11, 16, 0.92);
-
-      &:has(> head > meta[name="color-scheme"][content="dark"]) {
-        color-scheme: dark;
-      }
-
-      &:has(> head > meta[name="color-scheme"][content="light"]) {
-        color-scheme: light;
-      }
-    }
-
-    @media (prefers-color-scheme: light) {
-      :root {
-        --canvas: #F6F8FA;
-        --mat-base: #FFFFFF;
-        --mat-raised: #F9FAFB;
-        --mat-subtle: #F1F5F9;
-        --hairline: #E2E8F0;
-        --hairline-strong: #CBD5E1;
-        --text: #0F172A;
-        --text-secondary: #334155;
-        --muted: #475569;
-        --accent: #059669;
-        --accent-hover: #047857;
-        --accent-text: #047857;
-        --accent-tint: rgba(5, 150, 105, 0.1);
-        --accent-border: rgba(5, 150, 105, 0.26);
-        --badge-bg: #10B981;
-        --badge-v1: #FFFFFF;
-        --badge-v2: #ECFDF5;
-        --header-bg: rgba(246, 248, 250, 0.94);
-      }
-    }
-
-    @supports (color: light-dark(white, black)) {
-      :root {
-        --canvas: light-dark(#F6F8FA, #090B10);
-        --mat-base: light-dark(#FFFFFF, #10141D);
-        --mat-raised: light-dark(#F9FAFB, #161C28);
-        --mat-subtle: light-dark(#F1F5F9, #1C2434);
-        --hairline: light-dark(#E2E8F0, #232C3E);
-        --hairline-strong: light-dark(#CBD5E1, #313E56);
-        --text: light-dark(#0F172A, #F3F5FA);
-        --text-secondary: light-dark(#334155, #CBD5E1);
-        --muted: light-dark(#475569, #94A3B8);
-        --accent: light-dark(#059669, #10B981);
-        --accent-hover: light-dark(#047857, #059669);
-        --accent-text: light-dark(#047857, #34D399);
-        --accent-tint: light-dark(rgba(5, 150, 105, 0.1), rgba(16, 185, 129, 0.12));
-        --accent-border: light-dark(rgba(5, 150, 105, 0.26), rgba(52, 211, 153, 0.28));
-        --badge-bg: light-dark(#10B981, #111827);
-        --badge-v1: light-dark(#FFFFFF, #10B981);
-        --badge-v2: light-dark(#ECFDF5, #34D399);
-        --header-bg: light-dark(rgba(246, 248, 250, 0.94), rgba(9, 11, 16, 0.92));
-      }
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    html {
-      scroll-behavior: smooth;
-      scrollbar-gutter: stable;
-      scroll-padding-top: 84px;
-    }
-
-    body {
-      margin: 0;
-      background: var(--canvas);
-      color: var(--text);
-      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      line-height: 1.6;
-      overflow-wrap: break-word;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    h1, h2, h3, .font-display {
-      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      letter-spacing: -0.02em;
-      text-wrap: balance;
-    }
-
-    p, li {
-      text-wrap: pretty;
-    }
-
-    a {
-      color: inherit;
-    }
-
-    :where(a, code) {
-      overflow-wrap: anywhere;
-    }
-
-    :where(a, button, summary, input, [tabindex]):focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    #main-content:focus {
-      outline: none;
-    }
-
-    .visually-hidden:where(:not(:focus-within, :active)) {
-      position: fixed;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-      border: 0;
-    }
-
-    .skip-link:focus-visible,
-    .skip-link:focus {
-      position: fixed;
-      top: 12px;
-      left: 12px;
-      z-index: 100;
-      padding: 10px 16px;
-      border-radius: 10px;
-      background: var(--accent);
-      color: #FFFFFF;
-      font-weight: 600;
-      font-size: 0.9rem;
-      text-decoration: none;
-      outline: 2px solid var(--text);
-      outline-offset: 2px;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1120px;
-      margin: 0 auto;
-      padding: 0 20px;
-    }
-
-    /* Header */
-    .site-header {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--header-bg);
-      border-bottom: 1px solid var(--hairline);
-    }
-
-    .header-inner {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      min-height: 68px;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      text-decoration: none;
-      font-weight: 700;
-      font-size: 1.05rem;
-    }
-
-    .brand-badge {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--badge-bg);
-      border: 1px solid var(--accent-border);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .brand-v1 { fill: var(--badge-v1); }
-    .brand-v2 { fill: var(--badge-v2); }
-
-    .brand-sub {
-      display: block;
-      font-size: 0.72rem;
-      font-weight: 500;
-      color: var(--muted);
-      line-height: 1.1;
-    }
-
-    .site-nav {
-      display: flex;
-      align-items: center;
-      gap: 22px;
-    }
-
-    .site-nav a {
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 500;
-      color: var(--muted);
-      transition: color 0.15s ease;
-    }
-
-    .site-nav a:hover,
-    .site-nav a:focus-visible {
-      color: var(--text);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    /* Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 11px 18px;
-      border-radius: 10px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      text-decoration: none;
-      border: 1px solid transparent;
-      cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-      white-space: nowrap;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #FFFFFF;
-      border-color: var(--accent);
-    }
-
-    .btn-primary:hover,
-    .btn-primary:focus-visible {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background: var(--mat-base);
-      color: var(--text);
-      border-color: var(--hairline-strong);
-    }
-
-    .btn-secondary:hover,
-    .btn-secondary:focus-visible {
-      background: var(--mat-raised);
-      border-color: var(--accent-border);
-    }
-
-    .btn-sm {
-      padding: 8px 14px;
-      font-size: 0.85rem;
-    }
-
-    .theme-toggle {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: 1px solid var(--hairline);
-      background: var(--mat-base);
-      color: var(--text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-
-    .theme-toggle:hover,
-    .theme-toggle:focus-visible {
-      background: var(--mat-raised);
-      border-color: var(--hairline-strong);
-    }
-
-    /* Hero */
-    .hero {
-      padding: 64px 0 56px;
-      border-bottom: 1px solid var(--hairline);
-    }
-
-    .hero-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      gap: 36px;
-      align-items: center;
-    }
-
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      background: var(--accent-tint);
-      border: 1px solid var(--accent-border);
-      color: var(--accent-text);
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 18px;
-    }
-
-    .eyebrow-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent);
-    }
-
-    .hero h1 {
-      margin: 0 0 16px;
-      font-size: clamp(2rem, 4.2vw, 3.1rem);
-      line-height: 1.12;
-      text-wrap: balance;
-    }
-
-    .hero-lead {
-      margin: 0 0 28px;
-      font-size: 1.04rem;
-      color: var(--muted);
-      max-width: 56ch;
-      text-wrap: pretty;
-    }
-
-    .hero-cta {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 26px;
-    }
-
-    .trust-strip {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 18px;
-      padding-top: 18px;
-      border-top: 1px solid var(--hairline);
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-
-    .trust-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-    }
-
-    .trust-item svg {
-      color: var(--accent-text);
-      flex-shrink: 0;
-    }
-
-    /* Matte Preview Card */
-    .preview-card {
-      background: var(--mat-base);
-      border: 1px solid var(--hairline);
-      border-radius: 18px;
-      padding: 22px;
-      display: grid;
-      gap: 16px;
-    }
-
-    .preview-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 14px;
-      border-bottom: 1px solid var(--hairline);
-    }
-
-    .preview-title {
-      font-size: 0.86rem;
-      font-weight: 600;
-      color: var(--muted);
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--accent-tint);
-      color: var(--accent-text);
-      font-size: 0.76rem;
-      font-weight: 600;
-    }
-
-    .preview-visual {
-      display: grid;
-      grid-template-columns: 104px minmax(0, 1fr);
-      gap: 16px;
-      align-items: center;
-      padding: 14px;
-      border-radius: 14px;
-      background: var(--mat-raised);
-      border: 1px solid var(--hairline);
-    }
-
-    .preview-thumb {
-      width: 104px;
-      height: 104px;
-      border-radius: 12px;
-      background: var(--mat-subtle);
-      border: 1px solid var(--hairline);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-    }
-
-    .preview-thumb img {
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      display: block;
-    }
-
-    .preview-metric-label {
-      font-size: 0.78rem;
-      color: var(--muted);
-      margin-bottom: 4px;
-    }
-
-    .preview-metric-value {
-      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
-      font-size: 1.55rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      font-variant-numeric: tabular-nums;
-      margin-bottom: 6px;
-    }
-
-    .preview-metric-sub {
-      font-size: 0.8rem;
-      color: var(--accent-text);
-      font-weight: 600;
-    }
-
-    .preview-rows {
-      display: grid;
-      gap: 10px;
-    }
-
-    .preview-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--mat-raised);
-      border: 1px solid var(--hairline);
-      font-size: 0.85rem;
-    }
-
-    .preview-row strong {
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .preview-row span {
-      color: var(--muted);
-      font-size: 0.8rem;
-    }
-
-    /* Sections */
-    .section {
-      padding: 64px 0;
-      border-bottom: 1px solid var(--hairline);
-    }
-
-    .section-head {
-      max-width: 680px;
-      margin-bottom: 34px;
-    }
-
-    .section-kicker {
-      font-size: 0.8rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--accent-text);
-      margin-bottom: 8px;
-    }
-
-    .section h2 {
-      margin: 0 0 10px;
-      font-size: clamp(1.5rem, 2.8vw, 2.05rem);
-      line-height: 1.2;
-      text-wrap: balance;
-    }
-
-    .section-desc {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.98rem;
-      text-wrap: pretty;
-    }
-
-    /* Feature Grid */
-    .feature-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .card {
-      background: var(--mat-base);
-      border: 1px solid var(--hairline);
-      border-radius: 16px;
-      padding: 22px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .icon-box {
-      width: 42px;
-      height: 42px;
-      border-radius: 11px;
-      background: var(--accent-tint);
-      border: 1px solid var(--accent-border);
-      color: var(--accent-text);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
-    .card h3 {
-      margin: 0;
-      font-size: 1.05rem;
-      line-height: 1.3;
-    }
-
-    .card p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--muted);
-      line-height: 1.58;
-    }
-
-    /* Architecture 3-col */
-    .arch-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 18px;
-    }
-
-    .arch-tag {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 600;
-      color: var(--accent-text);
-      background: var(--accent-tint);
-      border: 1px solid var(--accent-border);
-      border-radius: 6px;
-      padding: 3px 8px;
-      align-self: flex-start;
-    }
-
-    .arch-list {
-      margin: 4px 0 0;
-      padding-left: 18px;
-      color: var(--muted);
-      font-size: 0.88rem;
-      display: grid;
-      gap: 6px;
-    }
-
-    /* Platform Band */
-    .platform-grid {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 14px;
-    }
-
-    .platform-card {
-      background: var(--mat-base);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 18px;
-      text-decoration: none;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-
-    .platform-card:hover,
-    .platform-card:focus-visible {
-      border-color: var(--accent-border);
-      background: var(--mat-raised);
-    }
-
-    .platform-card strong {
-      font-size: 0.96rem;
-    }
-
-    .platform-card span {
-      font-size: 0.83rem;
-      color: var(--muted);
-    }
-
-    .platform-link {
-      margin-top: auto;
-      padding-top: 6px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      color: var(--accent-text);
-    }
-
-    /* FAQ */
-    .faq-list {
-      display: grid;
-      gap: 12px;
-      max-width: 820px;
-    }
-
-    .faq-item {
-      background: var(--mat-base);
-      border: 1px solid var(--hairline);
-      border-radius: 14px;
-      padding: 0 20px;
-    }
-
-    .faq-item summary {
-      list-style: none;
-      cursor: pointer;
-      padding: 18px 0;
-      font-weight: 600;
-      font-size: 0.96rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .faq-item summary::-webkit-details-marker {
-      display: none;
-    }
-
-    .faq-chevron {
-      color: var(--muted);
-      transition: transform 0.15s ease;
-      flex-shrink: 0;
-    }
-
-    .faq-item[open] .faq-chevron {
-      transform: rotate(180deg);
-      color: var(--accent-text);
-    }
-
-    .faq-item::details-content {
-      block-size: 0;
-      overflow: clip;
-      opacity: 0;
-      transition: block-size 0.22s ease, opacity 0.18s ease, content-visibility 0.22s allow-discrete;
-      transition-behavior: allow-discrete;
-    }
-
-    .faq-item[open]::details-content {
-      block-size: auto;
-      opacity: 1;
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .faq-item::details-content,
-      .faq-chevron {
-        transition: none;
-      }
-    }
-
-    .faq-body {
-      padding: 0 0 18px;
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.91rem;
-      border-top: 1px solid var(--hairline);
-      padding-top: 14px;
-    }
-
-    /* Bottom CTA */
-    .cta-box {
-      background: var(--mat-base);
-      border: 1px solid var(--hairline);
-      border-radius: 18px;
-      padding: 32px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 20px;
-    }
-
-    .cta-box h2 {
-      margin: 0 0 6px;
-      font-size: 1.45rem;
-    }
-
-    .cta-box p {
-      margin: 0;
-      color: var(--muted);
-      font-size: 0.94rem;
-    }
-
-    /* Footer */
-    .site-footer {
-      padding: 36px 0 48px;
-      color: var(--muted);
-      font-size: 0.86rem;
-    }
-
-    .footer-inner {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-    }
-
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px 22px;
-    }
-
-    .footer-links a {
-      text-decoration: none;
-      color: var(--muted);
-      transition: color 0.15s ease;
-    }
-
-    .footer-links a:hover,
-    .footer-links a:focus-visible {
-      color: var(--text);
-    }
-
-    code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 0.86em;
-      color: var(--accent-text);
-      background: var(--mat-subtle);
-      padding: 2px 6px;
-      border-radius: 5px;
-    }
-
-    @media (max-width: 960px) {
-      .hero-grid {
-        grid-template-columns: 1fr;
-      }
-      .feature-grid,
-      .arch-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .platform-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-
-    @media (max-width: 680px) {
-      .site-nav {
-        display: none;
-      }
-      .hero {
-        padding: 40px 0 38px;
-      }
-      .section {
-        padding: 44px 0;
-      }
-      .feature-grid,
-      .arch-grid,
-      .platform-grid {
-        grid-template-columns: 1fr;
-      }
-      .preview-visual {
-        grid-template-columns: 78px minmax(0, 1fr);
-      }
-      .preview-thumb {
-        width: 78px;
-        height: 78px;
-      }
-      .cta-box {
-        padding: 24px 20px;
-      }
-    }
-
-    @media (forced-colors: active) {
-      :root {
-        --canvas: Canvas;
-        --mat-base: Canvas;
-        --mat-raised: Canvas;
-        --mat-subtle: Canvas;
-        --hairline: ButtonBorder;
-        --hairline-strong: ButtonBorder;
-        --text: CanvasText;
-        --text-secondary: CanvasText;
-        --muted: CanvasText;
-        --accent: Highlight;
-        --accent-hover: Highlight;
-        --accent-text: LinkText;
-        --accent-border: Highlight;
-      }
-      .btn, .card, .platform-card, .preview-card, .preview-row, .faq-item, .cta-box, .theme-toggle, .site-header {
-        border: 1px solid ButtonBorder;
-      }
-      .btn-primary {
-        background: ButtonFace;
-        color: ButtonText;
-        border: 2px solid Highlight;
-      }
-      :where(a, button, summary):focus-visible {
-        outline: 2px solid Highlight;
-        outline-offset: 2px;
-      }
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#faf8f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101e1a" media="(prefers-color-scheme: dark)">
+  <meta name="referrer" content="no-referrer">
+  <title>Vardenk | Ev bütçesi ve dükkân kasası</title>
+  <meta name="description" content="Vardenk ile ev giderlerini, kart taksitlerini ve dükkân satışlarını ayrı takip et. Örnek bir alışveriş ve satış yap, gerçek uygulama ekranlarını incele.">
+  <meta property="og:title" content="Vardenk · Ev bütçen ayrı, dükkân kasan ayrı.">
+  <meta property="og:description" content="İki hesabı örnek işlemlerle dene. Vardenk'in telefon ve bilgisayar ekranlarını keşfet.">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="tr_TR">
+  <meta property="og:url" content="{{PUBLIC_WEB_URL}}">
+  <meta property="og:image" content="{{PUBLIC_WEB_URL}}media/vardenk.png">
+  <meta property="og:image:alt" content="Vardenk, ev bütçesi ve dükkân kasasını aynı uygulamada ayrı tutar.">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="{{PUBLIC_WEB_URL}}">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./vendor/fonts.css">
+  <link rel="stylesheet" href="./tour.css">
+  <script defer src="./tour.js"></script>
 </head>
-<body>
-  <a href="#main-content" class="skip-link visually-hidden">İçeriğe geç</a>
-  <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="./index.html" aria-label="Vardenk Ana Sayfa">
-        <span class="brand-badge" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 192 192" fill="none">
-            <path class="brand-v1" d="M 32,48 L 66,48 L 87.9,102.0 L 60.1,109.0 Z" />
-            <path class="brand-v2" d="M 126,48 L 160,38 L 138.4,89.4 L 105.9,97.5 Z" />
-            <path class="brand-v1" d="M 64.7,118.8 L 92.0,112.0 L 96,122 L 101.0,109.8 L 133.2,101.7 L 112,152 L 80,152 Z" />
-          </svg>
-        </span>
-        <span>
-          Vardenk
-          <span class="brand-sub">Sürüm {{VERSION}}</span>
-        </span>
-      </a>
-
-      <nav class="site-nav" aria-label="Ana menü">
-        <a href="#modlar">6 Mod</a>
-        <a href="#ozellikler">Özellikler</a>
-        <a href="#guvenlik">Gizlilik &amp; Eşitleme</a>
-        <a href="./download.html">İndir</a>
-        <a href="./support.html">Destek</a>
-        <a href="#sss">SSS</a>
+<body id="bas">
+  <a class="skip" href="#main-content">İçeriğe geç</a>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="v" viewBox="0 0 40 40">
+      <rect x="0" y="0" width="40" height="40" rx="11" fill="currentColor"/>
+      <path d="M6.7 10h7.1l4.55 11.25-5.82 1.45zM26.25 10l7.08-2.08-4.5 10.7-6.77 1.69zM13.48 24.75l5.77-1.42.75 2.09 1.05-2.54 6.7-1.69-4.42 10.48h-6.66z" fill="white"/>
+    </symbol>
+    <symbol id="github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .9a11.38 11.38 0 0 0-3.6 22.18c.57.11.78-.24.78-.55v-2.12c-3.17.68-3.83-1.34-3.83-1.34-.52-1.32-1.27-1.67-1.27-1.67-1.03-.71.08-.7.08-.7 1.15.08 1.75 1.18 1.75 1.18 1.01 1.74 2.66 1.24 3.31.95.1-.74.4-1.24.73-1.53-2.53-.29-5.2-1.27-5.2-5.64 0-1.25.45-2.26 1.18-3.06-.12-.29-.5-1.45.1-3.02 0 0 .96-.31 3.13 1.17a10.83 10.83 0 0 1 5.7 0c2.18-1.48 3.13-1.17 3.13-1.17.62 1.57.23 2.73.12 3.02.73.8 1.16 1.81 1.16 3.06 0 4.38-2.67 5.34-5.21 5.63.42.35.78 1.05.78 2.12v3.13c0 .31.2.67.79.55A11.38 11.38 0 0 0 12 .9Z"/></symbol>
+    <symbol id="ext" viewBox="0 0 24 24"><path d="M6 18 18 6M6.5 6H18v11.5"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M3 10 12 2l9 8v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="shop" viewBox="0 0 24 24"><path d="M4 10v10h16V10M4.5 3.5h15l3 5a3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-7 0 3.5 3.5 0 0 1-7 0l3-5ZM9 20v-5h6v5M8.5 8.5l1-5m6 5-1-5"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 7h18M3 16h18"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 5v2"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m10-6v6h-6"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.4 8.4 0 1 1 .5 6"/></symbol>
+    <symbol id="screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M9 21h6m-3 0v-4"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M11 18h2"/></symbol>
+    <symbol id="rows" viewBox="0 0 24 24"><path d="M4 5h16M4 12h9M4 19h16"/><circle cx="19" cy="12" r="1.5"/></symbol>
+    <symbol id="card" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h3"/></symbol>
+    <symbol id="line" viewBox="0 0 24 24"><path d="M3 3v17h18M7 14l4-5 4 3 6-8"/></symbol>
+    <symbol id="goal" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+  </svg>
+  <header class="header">
+    <div class="wrap bar">
+      <a href="#bas" class="wordmark" aria-label="Vardenk, başa dön"><svg aria-hidden="true"><use href="#v"/></svg>Vardenk</a>
+      <nav id="nav" aria-label="Ana menü">
+        <a href="#tur">Uygulama turu</a>
+        <a href="#modlar">Kullanım modları</a>
+        <a href="#guvenlik">Gizlilik</a>
+        <a href="#sss">Sık sorulanlar</a>
       </nav>
-
-      <div class="header-actions">
-        <button class="theme-toggle" id="themeToggleBtn" type="button" aria-label="Açık ve koyu tema arasında geçiş yap" title="Tema değiştir">
-          <svg id="themeIconDark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-          </svg>
-          <svg id="themeIconLight" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-        </button>
-        <a class="btn btn-primary btn-sm" href="./app/">Uygulamayı Aç</a>
+      <div class="tools">
+        <a class="repo" href="https://github.com/{{GITHUB_REPO}}"><svg class="icon"><use href="#github"/></svg>GitHub<svg class="icon"><use href="#ext"/></svg></a>
+        <button id="toggle" aria-expanded="false" aria-controls="nav" aria-label="Menü" class="plain js"><svg class="icon"><use href="#menu"/></svg></button>
       </div>
     </div>
   </header>
+  <main id="main-content">
+    <section class="wrap hero" aria-labelledby="headline">
+      <div class="intro">
+        <p class="eyebrow">Açık kaynaklı bütçe uygulaması</p>
+        <h1 id="headline">Ev bütçen ayrı,<br><em>dükkân kasan ayrı.</em></h1>
+        <p class="lead">Vardenk ile evin giderlerini ve dükkânın satışlarını aynı uygulamada takip et. Faturaları ayırdıktan sonra elinde ne kadar kaldığını gör.</p>
+        <div class="actions">
+          <button class="cta js" data-demo>Örnekle dene <svg class="icon"><use href="#next"/></svg></button>
+          <a class="sub" href="#tur">Ekranları incele <svg class="icon"><use href="#down"/></svg></a>
+        </div>
+        <ul class="benefits">
+          <li><svg class="icon"><use href="#check"/></svg>Ücretsiz</li>
+          <li><svg class="icon"><use href="#check"/></svg>Üyelik gerekmez</li>
+          <li><svg class="icon"><use href="#check"/></svg>Çevrimdışı çalışır</li>
+        </ul>
+      </div>
+      <div class="scene">
+        <img src="./media/ev-ve-dukkan.webp" width="1254" height="1254" alt="Üst katında bir ev, girişinde mahalle manavı olan iki katlı bina." fetchpriority="high">
+        <a class="tag family" href="#modlar" data-mode="ev" aria-label="Ev ekonomisi örneğini incele">
+          <span class="medallion"><svg class="icon"><use href="#home"/></svg></span>
+          <span>Ev bütçesi<strong>29.400 ₺</strong></span>
+        </a>
+        <a class="tag business" href="#modlar" data-mode="kasa" aria-label="Dükkân kasası örneğini incele">
+          <span class="medallion"><svg class="icon"><use href="#shop"/></svg></span>
+          <span>Dükkân kasası<strong>12.000 ₺</strong></span>
+        </a>
+      </div>
+    </section>
 
-  <main id="main-content" tabindex="-1">
-    <section class="hero">
-      <div class="container hero-grid">
+    <section class="tour" id="tur" aria-labelledby="tour-title">
+      <div class="wrap">
+        <div class="tour-intro">
+          <div><p class="eyebrow"><svg class="icon"><use href="#screen"/></svg> Uygulama turu</p>
+          <h2 id="tour-title">Vardenk’e yakından bak.</h2></div>
+          <p>Bilgisayar ekranları · Örnek veriler</p>
+        </div>
+        <div class="tour-body">
+          <div class="views" role="group" aria-label="Bilgisayar ekranları">
+            <button data-shot="masa" aria-pressed="true"><svg class="icon"><use href="#line"/></svg><span>Ayın özeti<small>Gelirden harcamaları ve bekleyen faturaları çıkar. Kalan tutarı ve günlük payını gör, harcama hızını geçen ayla karşılaştır.</small></span></button>
+            <button data-shot="masaHareket" aria-pressed="false"><svg class="icon"><use href="#rows"/></svg><span>Gelir ve giderler<small>Market alışverişini bulmak için bir marka, not veya etiket ara. Ayın hareketlerini filtrele ve listeyi Excel’e aktar.</small></span></button>
+            <button data-shot="masaKart" aria-pressed="false"><svg class="icon"><use href="#card"/></svg><span>Kartlar ve taksitler<small>Bu ekstredeki 9.000 ₺ borç ile gelecek aylara kalan 24.000 ₺ taksiti ayrı gör. Kartın kalan limitini kontrol et.</small></span></button>
+            <button data-shot="masaHedef" aria-pressed="false"><svg class="icon"><use href="#goal"/></svg><span>Birikim hedefleri<small>5.500 ₺ değerinde bir kulaklık için 255 ₺ ayırdın. Hedef tarihine göre her ay ne kadar eklemen gerektiğini gör.</small></span></button>
+            <button data-shot="masaKasa" aria-pressed="false"><svg class="icon"><use href="#shop"/></svg><span>Dükkân kasası<small>Nakit ve kartlı satışları ayrı kaydet. Veresiye defterinden tahsilatları izle, akşam kasadaki parayı gün sonu özetiyle karşılaştır.</small></span></button>
+          </div>
+          <figure class="computer">
+            <a class="zoom" href="./media/masa.png" aria-label="Bilgisayar ekranını büyüt">
+              <img src="./media/masa.png" alt="Ayın özeti. Harcama grafiği, kalan tutar ve yaklaşan ödemeler." width="1376" height="940" decoding="async">
+              <span class="expand"><svg class="icon"><use href="#expand"/></svg></span>
+            </a>
+            <figcaption><span id="screen-caption" aria-live="polite">01 / 05 · Ayın özeti</span>
+              <span class="pager js"><button aria-label="Önceki ekran" class="plain prev" data-step="-1"><svg class="icon"><use href="#next"/></svg></button><button class="plain" aria-label="Sonraki ekran" data-step="1"><svg class="icon"><use href="#next"/></svg></button></span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap profiles" id="modlar" aria-labelledby="mode-title">
+      <div class="choices">
+        <p class="eyebrow"><svg class="icon"><use href="#phone"/></svg> Telefonda Vardenk</p>
+        <h2 id="mode-title">Sen nasıl kullanırsın?</h2>
+        <p>Altı moddan birini seç. Telefon ekranında o moda ait örnek kayıtları ve öne çıkan araçları incele.</p>
+        <div class="modes" role="group" aria-label="Kullanım modu">
+          <button aria-pressed="true" data-profile="ev">Ev ekonomisi</button>
+          <button aria-pressed="false" data-profile="kasa">Esnaf</button>
+          <button aria-pressed="false" data-profile="ozet">Bireysel</button>
+          <button aria-pressed="false" data-profile="burs">Üniversiteli</button>
+          <button aria-pressed="false" data-profile="kolay">Emekli</button>
+          <button aria-pressed="false" data-profile="harclik">Harçlık</button>
+        </div>
+        <div class="mode-copy" aria-live="polite" aria-atomic="true">
+          <h3>Faturaları ayırınca ne kalır?</h3>
+          <p>Bu ay eve 50.000 ₺ girdi. 4.600 ₺ harcandı. Kira ve faturalar için 16.000 ₺ ayırınca elde 29.400 ₺ kalıyor.</p>
+        </div>
+        <button class="sub js" data-demo>Ev ve dükkân örneğini dene <svg class="icon"><use href="#next"/></svg></button>
+      </div>
+      <div class="stage">
+        <a href="./media/ev.png" class="phone zoom" aria-label="Telefon ekranını büyüt">
+          <img src="./media/ev.png" alt="Ev ekonomisi. Kalan tutar, kira, elektrik, su ve doğal gaz ödemeleri." width="424" height="870" loading="lazy">
+          <span class="expand"><svg class="icon"><use href="#expand"/></svg></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="privacy" id="guvenlik" aria-labelledby="privacy-title">
+      <div class="wrap info">
         <div>
-          <div class="eyebrow">
-            <span class="eyebrow-dot" aria-hidden="true"></span>
-            v{{VERSION}} · Herkes İçin 2026 · 6 Türkçe Mod · Gerçek .xlsx
-          </div>
-          <h1>Gelir, gider ve varlık: tek dengede.</h1>
-          <p class="hero-lead">
-            Emekli / 65+ büyük yazı modundan Esnaf / Bakkal veresiye kasasına, Ev Ekonomisi Çeyrek Altın takibinden Üniversiteli Ortak Böl ve Genç Harçlık kumbarasına kadar herkes için uyarlanan yerel öncelikli finans uygulaması. Gerçek <code>.xlsx</code> Excel raporu, modern 2026 çekirdek, sıfır reklam ve sıfır izleyici.
-          </p>
-          <div class="hero-cta">
-            <a class="btn btn-primary" href="./app/">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
-              Tarayıcıda Hemen Başla (Ücretsiz)
-            </a>
-            <a class="btn btn-secondary" href="./download.html">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              Cihazına İndir
-            </a>
-          </div>
-
-          <div class="trust-strip">
-            <span class="trust-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-              6 Türkçe Mod &amp; WCAG AAA Büyük Yazı
-            </span>
-            <span class="trust-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-              Gerçek .xlsx &amp; 10.000+ SQLite
-            </span>
-            <span class="trust-item">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
-              Web PWA · Windows · Android
-            </span>
-          </div>
+          <p class="eyebrow"><svg class="icon"><use href="#lock"/></svg> Gizlilik ve yedekleme</p>
+          <h2 id="privacy-title">Kayıtların <em>nerede?</em></h2>
+          <p>İşlemlerini varsayılan olarak kullandığın cihazda saklarsın. Günlük kayıt için banka bağlantısı ya da üyelik gerekmez.</p>
+          <a class="sub" href="https://github.com/{{GITHUB_REPO}}/blob/main/docs/PRIVACY_POLICY.md">Gizlilik metnini oku <svg class="icon"><use href="#ext"/></svg></a>
         </div>
-
-        <aside class="preview-card" aria-label="Vardenk özet görünümü">
-          <div class="preview-head">
-            <span class="preview-title">Herkes İçin 2026 · Modern Çekirdek</span>
-            <span class="status-pill">Çevrimdışı Hazır</span>
-          </div>
-
-          <div class="preview-visual">
-            <div class="preview-thumb">
-              <img src="./assets/hero-vault-3d.webp" alt="Vardenk yerel kasa görseli" width="104" height="104" loading="eager" decoding="async" fetchpriority="high" />
-            </div>
-            <div>
-              <div class="preview-metric-label">6 Türkçe Kullanım Modu</div>
-              <div class="preview-metric-value">Herkes İçin Tek Denge</div>
-              <div class="preview-metric-sub">Bireysel · Esnaf · Ev · Emekli 65+ · Üniversiteli · Genç</div>
-            </div>
-          </div>
-
-          <div class="preview-rows">
-            <div class="preview-row">
-              <div>
-                <strong>Cebinde Rahat Kalan &amp; Günlük Pay</strong><br />
-                <span>Ay sonuna kadar günde kaç TL harcayabileceğini ve faturaları tek bakışta gör</span>
-              </div>
-              <code>Özet</code>
-            </div>
-            <div class="preview-row">
-              <div>
-                <strong>2 Dokunuşta Kayıt, Ortak Böl &amp; Çeyrek Altın</strong><br />
-                <span>Tek tık /2 /3 /4 hesap bölüşümü, 48px dokunma ve 3 seviyeli yazı boyutu</span>
-              </div>
-              <code>48px</code>
-            </div>
-            <div class="preview-row">
-              <div>
-                <strong>Gerçek .xlsx Excel &amp; Modern 2026 Çekirdek</strong><br />
-                <span>8 sayfalı ECMA-376 .xlsx raporu, VardenkIntl, VardenkStore ve CSS @layer</span>
-              </div>
-              <code>.xlsx</code>
-            </div>
-          </div>
-        </aside>
+        <dl>
+          <dt>İnternet olmadan kaydet</dt>
+          <dd>Kurulumdan sonra gelir ve gider ekleyebilirsin. Güncel kurlar, güncellemeler ve çevrimiçi eşitleme için internet gerekir.</dd>
+          <dt>Yedeğini yanında tut</dt>
+          <dd>Telefonu değiştirmeden veya tarayıcı verilerini silmeden önce bir Vardenk yedeği al. Dosyayı güvenli bir yerde sakla.</dd>
+          <dt>İstersen eşitle</dt>
+          <dd>Telefon ve bilgisayar arasında eşitlemeyi ayrıca kurabilirsin. Eşitlemeyi açmak, düzenli yedek alma ihtiyacını ortadan kaldırmaz.</dd>
+        </dl>
       </div>
     </section>
 
-    <section class="section" id="modlar">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-kicker">Herkes İçin 2026 · 6 Türkçe Kullanım Modu</div>
-          <h2>Yaşam biçiminize göre anında uyarlanan bütçe deneyimi.</h2>
-          <p class="section-desc">
-            Kayıtlarınızı silmeden tek dokunuşta kullanım modunu değiştirin; kategori limitleri, hızlı tutar çipleri, yazı boyutu ve ödeme yöntemleri size göre otomatik şekillenir.
-          </p>
-        </div>
-
-        <div class="feature-grid">
-          <article class="card">
-            <span class="arch-tag">Emekli / 65+ · Büyük Yazı</span>
-            <h3>Rahat Okuma &amp; Maaş Günü Takibi</h3>
-            <p>
-              Normal, Büyük ve Çok Büyük (<code>16px / 18.5px / 21.5px</code>) WCAG AAA yazı ölçeği, <code>48px</code> dokunma hedefleri, maaş günü geri sayımı ve <strong>Sağlık &amp; İlaç (Eczane)</strong> kategorisi hazır gelir.
-            </p>
-          </article>
-
-          <article class="card">
-            <span class="arch-tag">Esnaf / Bakkal · Tezgâh &amp; Veresiye</span>
-            <h3>Tam İzole İşletme Kasası</h3>
-            <p>
-              Üst bardaki <code>[Kişisel / Dükkân]</code> geçişiyle kasanızı ayırın; Nakit, POS, Havale satış çipleri, veresiye cari defteri, parçalı tahsilat ve <strong>Gün Sonu Kasa Özeti</strong> elinizin altında.
-            </p>
-          </article>
-
-          <article class="card">
-            <span class="arch-tag">Ev Ekonomisi · Mutfak &amp; Çeyrek Altın</span>
-            <h3>Fatura, Pazar &amp; Birikim Dengesi</h3>
-            <p>
-              Mutfak &amp; Pazar bütçe halkaları, Özet üzerinde tek dokunuşta <strong>Ödedim</strong> fatura takibi ve Birikim ekranında canlı <strong>Çeyrek Altın</strong> ile döviz kurları tek yerde.
-            </p>
-          </article>
-
-          <article class="card">
-            <span class="arch-tag">Üniversiteli · Günlük Pay &amp; Ortak Böl</span>
-            <h3>KYK, Burs &amp; Arkadaş Hesabı</h3>
-            <p>
-              Ay sonuna kadar günlük harcama payınızı anlık görün; hızlı ekleme içindeki <code>/2 /3 /4</code> <strong>Ortak Böl</strong> çipleriyle arkadaş payını tek tıkla Alacak listesine işleyin.
-            </p>
-          </article>
-
-          <article class="card">
-            <span class="arch-tag">Genç / Harçlık · Kumbara</span>
-            <h3>Harçlığa Orantılı Limit &amp; Hedefler</h3>
-            <p>
-              Kategori limitleri harçlığınıza göre gerçekçi biçimde ölçeklenir; Özet kartındaki canlı <strong>Kumbara</strong> çubuğuna tek dokunuşta <code>+50 / +100 / +200 TL</code> biriktirin.
-            </p>
-          </article>
-
-          <article class="card">
-            <span class="arch-tag">Bireysel · Tam Kontrol</span>
-            <h3>4+1 Gezinme, Kart Karuseli &amp; 7 Tema</h3>
-            <p>
-              3 adımlı <strong>Alım Kararı</strong> sihirbazı, kaydırılabilir kredi kartı karuseli, 2x2 ekstre dökümü ve açık Fildişi'nden <strong>Gece İndigo</strong>'ya 7 sakin mat tema seçeneği.
-            </p>
-          </article>
-        </div>
+    <section class="wrap faq" id="sss" aria-labelledby="faq-title">
+      <h2 id="faq-title">Sık sorulanlar</h2>
+      <div>
+        <details>
+          <summary>Vardenk’i nasıl deneyebilirim?</summary>
+          <p>Bu sayfadaki <a href="#bas" data-demo>örnek işlem</a> iki hesabın nasıl ayrıldığını gösterir. Uygulamanın tamamını kullanmak için <a href="https://github.com/{{GITHUB_REPO}}#bilgisayarında-dene">kurulum adımlarını</a> izleyebilirsin. İlk açılışta örnek kayıtları seçebilirsin.</p>
+        </details>
+        <details>
+          <summary>Telefonuma veya bilgisayarıma indirebilir miyim?</summary>
+          <p>Web, Android ve masaüstü sürümlerinin kaynak kodu GitHub’da açık. Bilgisayarda çalıştırmak için Node.js 24 ve npm gerekir. Bu sayfada hazır bir Android veya Windows kurulum dosyası sunulmuyor.</p>
+        </details>
+        <details>
+          <summary>Ev giderleri dükkânın hesabını etkiler mi?</summary>
+          <p>Hayır. İşlem eklemeden önce Kişisel veya Dükkân profilini seç. Market harcaman kişisel hesapta, nakit satışın dükkân kasasında görünür. Altı kullanım modu bu iki profilin sunduğu araçları ihtiyacına göre düzenler.</p>
+        </details>
+        <details>
+          <summary>Banka şifremi girmem gerekiyor mu?</summary>
+          <p>Hayır. Hareketleri elle girebilir veya desteklenen Excel ve CSV ekstrelerini içe aktarabilirsin. Bu tanıtımda yalnızca kurgusal tutarlar kullanılır. Destek isterken gerçek ekstreni, yedeğini veya parolanı paylaşma.</p>
+        </details>
+        <details>
+          <summary>Excel dosyasıyla yedek arasında ne fark var?</summary>
+          <p>Excel dosyası raporları incelemek için kullanılır. Kayıtlarını Vardenk’e geri yüklemek için Ayarlar ve Aktarım bölümünden ayrıca bir <code>.vardenk</code> yedeği oluştur.</p>
+        </details>
+        <details>
+          <summary>Vardenk ücretsiz mi?</summary>
+          <p>Evet. Kaynak kodu <a href="https://github.com/{{GITHUB_REPO}}/blob/main/LICENSE">MIT lisansıyla</a> yayımlandı. Uygulamayı kendi cihazında çalıştırabilirsin. İsteğe bağlı dış hizmetlerin kendi ücretleri olabilir.</p>
+        </details>
       </div>
     </section>
-
-    <section class="section" id="ozellikler">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-kicker">Modern 2026 Çekirdek · v{{VERSION}}</div>
-          <h2>Gerçek .xlsx raporu, sıfır şişirme ve modern web mimarisi.</h2>
-          <p class="section-desc">
-            Harici kütüphane bağımlılığı olmadan doğrudan cihazınızda çalışan 2026 çekirdek altyapısı: hız, erişilebilirlik ve sıfır veri kaybı bir arada.
-          </p>
-        </div>
-
-        <div class="feature-grid">
-          <article class="card">
-            <div class="icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
-            </div>
-            <h3>Gerçek .xlsx Excel Raporu</h3>
-            <p>
-              Sıfır dış bağımlılıklı ECMA-376 <code>OOXML .xlsx</code> motoruyla 8 sayfalı çalışma kitabını Türkçe sayı/para biçimleri ve kalın başlık stilleriyle tek tıkta indirin.
-            </p>
-          </article>
-
-          <article class="card">
-            <div class="icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
-            </div>
-            <h3>Modern 2026 Çekirdek &amp; CSS @layer</h3>
-            <p>
-              Önbellekli <code>Intl</code> yerelleştirme, <code>AbortController</code> sızıntısız görünüm kapsamları, CSS <code>@layer</code> katmanları, dinamik güncel tarihler ve yerel Popover API ile çevik performans.
-            </p>
-          </article>
-
-          <article class="card">
-            <div class="icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            </div>
-            <h3>2 Dokunuşta Kayıt &amp; Sade Ekstre</h3>
-            <p>
-              Akıllı varsayılan kategori, persona uyumlu tutar çipleri, Nakit/Kart/POS seçimi, <code>Ortak Böl</code> ve Garanti BBVA x Papara sadeliğindeki Hesap Hareketleri listesiyle saniyeler içinde kayıt.
-            </p>
-          </article>
-
-          <article class="card">
-            <div class="icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
-            </div>
-            <h3>Kart Karuseli &amp; Birikim / Hedefler</h3>
-            <p>
-              Kaydırılabilir kredi kartı karuseli ve 2x2 ekstre dökümüyle limitleri izleyin; birleşik <strong>Birikim</strong> sekmesinde varlıklarınızı, <strong>Çeyrek Altın</strong>'ı ve <code>%25-%100</code> hedef halkalarınızı yönetin.
-            </p>
-          </article>
-
-          <article class="card">
-            <div class="icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path></svg>
-            </div>
-            <h3>10.000+ İşlem SQLite Hızı</h3>
-            <p>
-              Yerleşik <code>SQLite</code> motoru Türkçe karakter duyarlı aksansız arama, çok yıllık kıyaslama ve <code>.xlsx</code>/<code>.csv</code> banka ekstresi içe aktarımını anında tamamlar.
-            </p>
-          </article>
-
-          <article class="card">
-            <div class="icon-box" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-            </div>
-            <h3>Sıfır-Bilgi E2EE &amp; 3 Katmanlı Kasa</h3>
-            <p>
-              Veriler cihazdan çıkmadan <code>PBKDF2-SHA256</code> ve <code>AES-256-GCM</code> ile şifrelenir. Vardenk Relay, Aynı Wi-Fi LAN, <code>.vardenk</code> dosya veya kendi GitHub Gist'inizle 3 katmanlı yerel kasa güvencesinde eşitleyin.
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="guvenlik">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-kicker">Veri Egemenliği</div>
-          <h2>Finansal veriniz sizin cihazınızda başlar ve biter.</h2>
-          <p class="section-desc">
-            Vardenk hiçbir merkezi kullanıcı hesabı zorunlu tutmaz. Eşitleme tamamen isteğe bağlıdır ve kontrol sizdedir.
-          </p>
-        </div>
-
-        <div class="arch-grid">
-          <article class="card">
-            <span class="arch-tag">Seçenek 1 · Tamamen Çevrimdışı</span>
-            <h3>Yalnızca Kendi Cihazınızda</h3>
-            <p>İnternet bağlantısı olmadan çalışır. Tarayıcıdan tek tıkla engelsiz masaüstü veya mobil PWA olarak kurulabilir; veriniz cihazınızda kalır.</p>
-            <ul class="arch-list">
-              <li>Edge, Chrome ve Safari'den engelsiz tek tık kurulum</li>
-              <li>Tek tıkla parolalı <code>.vardenk</code> dosya aktarımı</li>
-              <li>JSON, CSV ve 8 sayfalı Excel dışa aktarımı</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <span class="arch-tag">Seçenek 2 · Aynı Wi-Fi LAN</span>
-            <h3>Bulut Olmadan PC &lt;-&gt; Telefon</h3>
-            <p>Masaüstü Vardenk ile aynı Wi-Fi ağındaki telefonunuzu 6 haneli tek kullanımlık PIN ile doğrudan eşitleyin.</p>
-            <ul class="arch-list">
-              <li>Veriler yerel ağınızdan dışarı çıkmaz</li>
-              <li>5 hatalı denemede otomatik kilitleme</li>
-              <li>Diskte şifre veya PIN izi bırakmaz</li>
-            </ul>
-          </article>
-
-          <article class="card">
-            <span class="arch-tag">Seçenek 3 · Sıfır-Bilgi E2EE Bulut</span>
-            <h3>Vardenk Relay veya Kendi Gist'iniz</h3>
-            <p>İstemci tarafında şifrelenen <code>vardenk-e2ee-v1</code> zarfı dışında düz metin hiçbir zaman kabul edilmez.</p>
-            <ul class="arch-list">
-              <li>Sunucu düz metin yükü HTTP <code>422</code> ile reddeder</li>
-              <li><code>VDK-...</code> kurtarma anahtarıyla parola yenileme</li>
-              <li>Açık kaynak Relay'i kendi sunucunuzda barındırma</li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-kicker">Tüm Cihazlar</div>
-          <h2>İster tarayıcıda hemen açın, ister cihazınıza kurun.</h2>
-        </div>
-
-        <div class="platform-grid">
-          <a class="platform-card" href="./app/">
-            <strong>Web &amp; Masaüstü PWA (Engelsiz)</strong>
-            <span>Edge, Chrome veya Safari'den tek tıkla masaüstü/mobil kurulum; internetsiz tam ekran çalışır.</span>
-            <span class="platform-link">Tek Tıkla Başlat -&gt;</span>
-          </a>
-          <a class="platform-card" href="./download.html#windows">
-            <strong>Windows 10 / 11</strong>
-            <span>Kurulum (.exe), Portable, <code>winget</code>, Store (<code>.appx</code>) ve engelsiz Edge/Chrome PWA.</span>
-            <span class="platform-link">Windows Seçenekleri -&gt;</span>
-          </a>
-          <a class="platform-card" href="./download.html#android">
-            <strong>Android</strong>
-            <span>Play Protect uyumlu <code>standard</code> APK ve Google Play hazırlığı.</span>
-            <span class="platform-link">Android İndir -&gt;</span>
-          </a>
-          <a class="platform-card" href="./download.html#apple">
-            <strong>iOS, iPadOS &amp; macOS</strong>
-            <span>Safari "Ana Ekrana Ekle" ile yerel uygulama deneyimi.</span>
-            <span class="platform-link">Kurulum Rehberi -&gt;</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="sss">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-kicker">Sık Sorulan Sorular</div>
-          <h2>Başlamadan önce bilmek isteyecekleriniz.</h2>
-        </div>
-
-        <div class="faq-list">
-          <details class="faq-item" open>
-            <summary>
-              Vardenk gerçekten ücretsiz mi? Reklam veya gizli abonelik var mı?
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </summary>
-            <p class="faq-body">
-              Evet. Vardenk tamamen ücretsizdir; reklam ağı, analitik takipçisi, üyelik duvarı veya ücretli özellik kilidi içermez. Tüm özellikler web, masaüstü ve mobilde açık olarak sunulur.
-            </p>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              Finansal verilerim nereye kaydediliyor? Geliştirici kayıtlarımı görebilir mi?
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </summary>
-            <p class="faq-body">
-              Tüm gelir, gider, veresiye, kart, yatırım ve hedef verileriniz varsayılan olarak yalnızca kendi cihazınızda saklanır. Bulut eşitleme açtığınızda veriler cihazdan çıkmadan kendi parolanızla şifrelenir (<code>vardenk-e2ee-v1</code>); geliştirici parolanıza veya hesap verilerinize erişemez. Ayrıntılar için <a href="./privacy.html" style="color:var(--accent-text)">Gizlilik Politikası</a> sayfasını inceleyebilirsiniz.
-            </p>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              Telefonumla bilgisayarım arasında verilerimi nasıl eşitleyebilirim?
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </summary>
-            <p class="faq-body">
-              Ayarlar -&gt; Eşitleme ekranında dört seçeneğiniz vardır: Vardenk Sıfır-Bilgi Bulut Relay, Aynı Wi-Fi LAN Doğrudan Eşitleme (6 haneli tek kullanımlık PIN), parolalı <code>.vardenk</code> taşınabilir yedek dosyası veya kendi özel GitHub Gist alanınız.
-            </p>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              Şifreleme parolamı unutursam verilerimi kurtarabilir miyim?
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </summary>
-            <p class="faq-body">
-              E2EE açıldığında size bir kez <code>VDK-...</code> kurtarma anahtarı verilir. Bu anahtarı güvenli bir yere not ettiyseniz yeni bir parola belirleyip verilerinizi açabilirsiniz. Hem parolanızı hem kurtarma anahtarınızı kaybederseniz sıfır-bilgi mimarisi gereği kimse şifreli yedeği çözemez.
-            </p>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              Banka ekstrelerimi veya mevcut Excel kayıtlarımı aktarabilir miyim?
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </summary>
-            <p class="faq-body">
-              Evet. İşlemler ekranındaki Ekstre İçe Aktar sihirbazı <code>.xlsx</code> ve <code>.csv</code> banka ekstrelerini cihaz içinde çözümler, sütunları otomatik eşleştirir ve kayıt öncesinde önizleme sunar.
-            </p>
-          </details>
-
-          <details class="faq-item">
-            <summary>
-              Windows 11 Akıllı Uygulama Denetimi, SmartScreen veya Play Protect uyarısı görürsem ne yapmalıyım?
-              <svg class="faq-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            </summary>
-            <p class="faq-body">
-              Windows 11 Akıllı Uygulama Denetimi açıksa ticari imzasız <code>.exe</code> kurulumlarında "Yine de çalıştır" düğmesi çıkmayabilir. Bu durumda <a href="./app/" style="color:var(--accent-text)">Vardenk Web Uygulaması</a> sayfasını Edge veya Chrome'da açıp adres çubuğundaki "Uygulamayı Yükle" simgesiyle 10 saniyede engelsiz ve internetsiz masaüstü uygulaması olarak kurabilir, ayrıntılar için <a href="./support.html#akilli-uygulama-denetimi" style="color:var(--accent-text)">Akıllı Uygulama Denetimi rehberini</a> ve <a href="./download.html#sha256" style="color:var(--accent-text)">SHA-256 doğrulama kutusunu</a> inceleyebilirsiniz.
-            </p>
-          </details>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" style="border-bottom:none; padding-bottom: 24px;">
-      <div class="container">
-        <div class="cta-box">
-          <div>
-            <h2>30 saniyede ilk dengenizi kurun.</h2>
-            <p>Kayıt gerekmez. Tarayıcınızda hemen deneyin veya cihazınıza kurun.</p>
-          </div>
-          <div class="hero-cta" style="margin-bottom:0">
-            <a class="btn btn-primary" href="./app/">Tarayıcıda Hemen Başla</a>
-            <a class="btn btn-secondary" href="./download.html">İndirme Seçenekleri</a>
-          </div>
-        </div>
+    <section class="wrap closing" aria-labelledby="start-title">
+      <div><h2 id="start-title">Bir alışveriş, bir satış.</h2><p>İki örnek işlemle hangi hesabın değiştiğini gör.</p></div>
+      <div class="actions">
+        <button class="cta js" data-demo>Örnekle dene <svg class="icon"><use href="#next"/></svg></button>
+        <a class="sub" href="https://github.com/{{GITHUB_REPO}}#bilgisayarında-dene">Kurulum rehberi <svg class="icon"><use href="#ext"/></svg></a>
       </div>
     </section>
   </main>
-
-  <footer class="site-footer">
-    <div class="container footer-inner">
-      <div>
-        <strong>Vardenk</strong> v{{VERSION}} · Gelir, gider ve varlık: tek dengede. · {{LEGAL_JURISDICTION}}
-      </div>
-      <nav class="footer-links" aria-label="Alt bağlantılar">
-        <a href="./app/">Web Uygulaması</a>
-        <a href="./download.html">İndir</a>
-        <a href="./privacy.html">Gizlilik Politikası</a>
-        <a href="./terms.html">Kullanım Koşulları</a>
-        <a href="./support.html">Destek Merkezi</a>
-        <a href="https://github.com/{{GITHUB_REPO}}" rel="noopener noreferrer" target="_blank">GitHub</a>
-      </nav>
-    </div>
+  <footer class="wrap foot">
+    <a class="wordmark" href="#bas"><svg aria-hidden="true"><use href="#v"/></svg>Vardenk</a>
+    <span>v{{VERSION}} · MIT</span>
+    <nav aria-label="Diğer bağlantılar">
+      {{PORTAL_LINKS}}
+      <a href="https://github.com/{{GITHUB_REPO}}/blob/main/README.en.md" lang="en">English guide</a>
+      <a href="{{SUPPORT_URL}}/new/choose">Sorun bildir</a>
+      <a href="https://github.com/{{GITHUB_REPO}}/blob/main/CONTRIBUTING.md">Katkıda bulun</a>
+      <a href="https://github.com/{{GITHUB_REPO}}">GitHub <svg class="icon"><use href="#ext"/></svg></a>
+    </nav>
   </footer>
 
-  <script>
-    (function () {
-      var THEME_KEY = 'vardenk_site_theme';
-      var btn = document.getElementById('themeToggleBtn');
-      var iconDark = document.getElementById('themeIconDark');
-      var iconLight = document.getElementById('themeIconLight');
-      var csMeta = document.querySelector('meta[name="color-scheme"]');
-      var tcMeta = document.getElementById('metaThemeColor');
-      var lightMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
-
-      function getOsTheme() {
-        return lightMql && lightMql.matches ? 'light' : 'dark';
-      }
-
-      function getSavedTheme() {
-        try {
-          var v = localStorage.getItem(THEME_KEY);
-          return v === 'light' || v === 'dark' ? v : null;
-        } catch (e) {
-          return null;
-        }
-      }
-
-      function syncTheme() {
-        var saved = getSavedTheme();
-        var scheme = saved || 'light dark';
-        var effective = saved || getOsTheme();
-        if (csMeta) csMeta.setAttribute('content', scheme);
-        if (tcMeta) tcMeta.setAttribute('content', effective === 'light' ? '#F6F8FA' : '#090B10');
-        if (iconDark && iconLight) {
-          iconDark.style.display = effective === 'dark' ? 'block' : 'none';
-          iconLight.style.display = effective === 'light' ? 'block' : 'none';
-        }
-        if (btn) {
-          btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
-          btn.setAttribute('aria-label', effective === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç');
-        }
-      }
-
-      syncTheme();
-
-      if (btn) {
-        btn.addEventListener('click', function () {
-          var osTheme = getOsTheme();
-          var current = getSavedTheme() || osTheme;
-          var next = current === 'light' ? 'dark' : 'light';
-          try {
-            if (next === osTheme) {
-              localStorage.removeItem(THEME_KEY);
-            } else {
-              localStorage.setItem(THEME_KEY, next);
-            }
-          } catch (e) {}
-          syncTheme();
-        });
-      }
-
-      if (lightMql && typeof lightMql.addEventListener === 'function') {
-        lightMql.addEventListener('change', syncTheme);
-      }
-
-      window.addEventListener('storage', function (e) {
-        if (!e || !e.key || e.key === THEME_KEY) syncTheme();
-      });
-    })();
-  </script>
+  <dialog id="demo" aria-labelledby="demo-heading" aria-describedby="demo-desc">
+    <div class="demo-body">
+      <div class="dialog-title"><p class="eyebrow">Örnek işlemler</p><button class="plain" data-close aria-label="Örneği kapat"><svg class="icon"><use href="#close"/></svg></button></div>
+      <h2 id="demo-heading">Hangi hesap değişti?</h2>
+      <p id="demo-desc">Bir işlem seç. Her düğmeye tekrar basarak o işlemi geri alabilirsin.</p>
+      <div class="balances">
+        <section class="family">
+          <span class="medallion"><svg class="icon"><use href="#home"/></svg></span>
+          <h3>Ev bütçesi</h3><output id="home-total">29.400 ₺</output>
+          <button aria-pressed="false" data-event="home">Market alışverişi<strong>−450 ₺</strong></button>
+        </section>
+        <section class="business">
+          <span class="medallion"><svg class="icon"><use href="#shop"/></svg></span>
+          <h3>Dükkân kasası</h3><output id="shop-total">12.000 ₺</output>
+          <button aria-pressed="false" data-event="shop">Nakit satış<strong>+850 ₺</strong></button>
+        </section>
+      </div>
+      <p id="receipt" role="status">Ev ve dükkân için iki ayrı başlangıç tutarı var.</p>
+      <div class="demo-bottom"><small>Örnek tutarlar bu pencereyi kapatınca sıfırlanır.</small>
+      <button id="reset" class="sub"><svg class="icon"><use href="#again"/></svg> Sıfırla</button></div>
+    </div>
+  </dialog>
+  <dialog id="lightbox" aria-labelledby="picture-title">
+    <div class="dialog-title"><strong id="picture-title">Uygulama ekranı</strong>
+      <button data-close class="plain" aria-label="Büyük görünümü kapat"><svg class="icon"><use href="#close"/></svg></button>
+    </div>
+    <div class="full"><img alt=""></div>
+    <div class="light-actions"><button class="sub" id="magnify" aria-pressed="false">Yakınlaştır</button>
+      <a id="source" class="sub" href="./media/masa.png" target="_blank" rel="noopener">Yeni sekmede aç <svg class="icon"><use href="#ext"/></svg></a></div>
+  </dialog>
 </body>
 </html>
