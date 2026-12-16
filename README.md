@@ -25,7 +25,15 @@ Uygulama ekranları Vardenk 8.0.0’ın kendi örnek kayıtlarıyla alındı. Ge
 
 **Kayıtların cihazında tutulur.** Başlamak için banka bağlantısı veya üyelik gerekmez. Çevrimiçi fiyat sorguları, güncellemeler ve isteğe bağlı eşitleme ağ erişimi kullanabilir. Cihaz değiştirmeden veya tarayıcı verilerini temizlemeden önce bir `.vardenk` yedeği al.
 
-## Son güncelleme (16 Aralık 2026)
+## Son güncelleme: Akıllı Uyarılar (16 Aralık 2026)
+
+Vardenk 8.0.0 hattına eklenen akıllı uyarılar ve sadeleştirmeler:
+
+- **Normalin üzerinde harcama uyarısı:** Alım Kontrolü > Sağlık & Öneriler ekranında yalnızca gerçek bir sapma varsa kompakt bir uyarı şeridi görünür. Seçili ayın ilk günleri (bu aysa bugüne kadar, geçmiş aysa tüm ay) önceki 3 ayın aynı gün aralığıyla kategori bazında karşılaştırılır; kira, fatura, taksit gibi sabit giderler hariç tutulur. Bir kategoride en az 2 dolu taban ayın ortalaması (medyan) 1,6 kat aşılmış ve aradaki fark en az 1.000 TL ise en fazla 2 kategori; adı, bu ay tutarı, son aylar ortalaması ve +% oranıyla gösterilir. "İşlemleri Gör" bağlantısı ilgili işlemlere götürür; sapma yoksa hiçbir şey görünmez.
+- **Sade Mod'da daha sade Birikim:** Sade Mod açıkken Birikim > Varlıklarım ekranındaki 4'lü canlı piyasa şeridi kapalı "Piyasa ayrıntıları" başlığı altında durur; varlık listesi ve toplam birikim görünür kalır. Sade Mod kapalıyken ekran eskisi gibi görünür.
+- **Yeni test:** Harcama anomalisi uyarısı ve Sade Mod Birikim katlaması otomatik testlerle doğrulanır (Test #55); toplam kontrol sayısı 55/55'e çıkar. Sürüm 8.0.0 olarak kalır.
+
+## Önceki güncelleme: Sadelik (16 Aralık 2026)
 
 Vardenk 8.0.0 hattına eklenen sadeleştirmeler:
 
@@ -130,7 +138,7 @@ dosyalarına bakabilirsiniz.
   `xlarge`), `48px` dokunma hedefleri, kişiye uyarlanan Özet (`#v8SafeSpendHero`,
   `#v8ShopActionBar`, `#v8UpcomingBillsCard`, `#v8ActiveGoalDashCard`), satır
   içi **Ortak Böl** (`Tek | /2 | /3 | /4` + otomatik alacak), **Çeyrek Altın**
-  ve sade günlük Türkçe temizliği sunar (`versionCode 27`, `54/54` QA, `22/22`
+  ve sade günlük Türkçe temizliği sunar (`versionCode 27`, `55/55` QA, `22/22`
   Android JUnit).
 - **"Tek Bakışta Sade Finans" — 4+1 Sakin Gezinme, Harcama Hızı, 2 Dokunuşta Kayıt, Kart Karuseli, Birikim/Hedefler & 7. Tema "Gece İndigo" (`v7.0.0`):**
   Mobil alt çubuk (`#mobileBottomNav`) ve ince yan menü **4+1** sakin yapıya
@@ -555,7 +563,7 @@ npm run sync:web
 # Herkese açık web sitesi + /app/ PWA çıktısını derle ve çevrimdışı bütünlüğünü doğrula
 npm run build:site
 
-# Tüm sözdizimi, güvenlik, DEX, "Herkes İçin 2026" (v8.0.0 — src/core, .xlsx, 6 persona, @layer, WCAG AAA fontScale), "Tek Bakışta Sade Finans" (v7.0.0), A-Z Modern Web Platformu (v6.0.0), Cloud Relay, LAN Sync, .vardenk, 3B WebP/.woff2, Garanti x Papara Hesap Hareketleri, Sade Alım Kontrolü, Store MSIX/SAC, SQLite 10k benchmark ve sanal tarayıcı testlerini çalıştır (54/54)
+# Tüm sözdizimi, güvenlik, DEX, "Herkes İçin 2026" (v8.0.0 — src/core, .xlsx, 6 persona, @layer, WCAG AAA fontScale), "Tek Bakışta Sade Finans" (v7.0.0), A-Z Modern Web Platformu (v6.0.0), Cloud Relay, LAN Sync, .vardenk, 3B WebP/.woff2, Garanti x Papara Hesap Hareketleri, Sade Alım Kontrolü, Store MSIX/SAC, SQLite 10k benchmark, harcama anomalisi uyarısı (Test #55) ve sanal tarayıcı testlerini çalıştır (55/55)
 npm run qa:verify
 
 # İzole vardenk-ui-audit oturumunda gerçek Chromium (390x844 mobil + 1440x900 masaüstü) 32/32 görünüm, 0px taşma ve warningsCount=0 denetimi
@@ -594,7 +602,7 @@ npm run qa:e2e
 - `vendor/` — Tamamen çevrimdışı yerel kütüphaneler, derleme zamanı `@layer tailwind` `app-tailwind.css` ve gerçek yerel değişken `.woff2` yazı tipleri (`fonts/*.woff2`, `fonts.css`; Chart.js, QRCode, jsQR)
 - `scripts/` — `sync-core-modules.mjs`, `build-css.mjs`, `build-tailwind.mjs`, `build-public-site.mjs`, `optimize-visual-assets.mjs`, `sync-web.mjs`, `run-ui-audit.mjs`, `run-e2e-audit.mjs`, `build-desktop.mjs`, `build-msix.mjs`, `generate-store-assets.mjs`, `desktop-after-pack.cjs`, `sign-windows.mjs`, `setup-local-signing-cert.mjs`, `pc-server.mjs`, `install-pc-shortcut.mjs`, `build-apk.mjs`, `generate-icons.mjs`
 - `android/` — Capacitor 7 Android projesi (`src/main` `VardenkSqliteStore.kt` + KeyStore/`BackgroundPushPolicy` + arka plan `ExifInterface`/cache-file `ACTION_SEND` + Zümrüt Banka 2026 widget + `TileService`, DEX-temiz `src/standard`, `src/full`, `src/test/VardenkUnitTests.kt` `22/22` test)
-- `tests/qa-verify.mjs` — Uçtan uca statik, güvenlik, DEX, "Herkes İçin 2026" (`v8.0.0`), "Tek Bakışta Sade Finans" (`v7.0.0`), A-Z Modern Web Platformu (`v6.0.0`), Cloud Relay, LAN Sync, `.vardenk`, Garanti x Papara Hesap Hareketleri, Sade Alım Kontrolü, Windows Store MSIX/SAC, Adım Adım Sihirbazlar, Zümrüt Banka 2026, SQLite 10.000 satır benchmark ve sanal tarayıcı doğrulama paketi (`54/54`)
+- `tests/qa-verify.mjs` — Uçtan uca statik, güvenlik, DEX, "Herkes İçin 2026" (`v8.0.0`), "Tek Bakışta Sade Finans" (`v7.0.0`), A-Z Modern Web Platformu (`v6.0.0`), Cloud Relay, LAN Sync, `.vardenk`, Garanti x Papara Hesap Hareketleri, Sade Alım Kontrolü, Windows Store MSIX/SAC, Adım Adım Sihirbazlar, Zümrüt Banka 2026, SQLite 10.000 satır benchmark, harcama anomalisi uyarısı (`Test #55`) ve sanal tarayıcı doğrulama paketi (`55/55`)
 
 ---
 

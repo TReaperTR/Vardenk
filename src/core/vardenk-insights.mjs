@@ -1,13 +1,22 @@
-// Vardenk Core Module: Recurring expense grouping and subscription price-rise insights.
-// Vardenk çekirdek modülü: Tekrarlayan gider gruplama ve abonelik zam uyarıları (sıfır bağımlılık).
+// Vardenk Core Module: Recurring expense grouping, subscription price-rise and spending anomaly insights.
+// Vardenk çekirdek modülü: Tekrarlayan gider gruplama, abonelik zam uyarıları ve harcama anomalisi (sıfır bağımlılık).
 
 const DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MONTH_KEY_RE = /^(\d{4})-(\d{2})$/;
 const MAX_AMOUNT = 1e12;
 const DEFAULT_EXPENSE_TITLE = 'Düzenli Ödeme';
 const DEFAULT_SUBSCRIPTION_TITLE = 'Abonelik';
 const DEFAULT_MAX_ITEMS = 4;
 const DEFAULT_MIN_CHANGE_PCT = 3;
 const DEFAULT_MIN_CHANGE_AMOUNT = 1;
+const DEFAULT_ANOMALY_MAX_ITEMS = 2;
+const DEFAULT_ANOMALY_MIN_RATIO = 1.6;
+const MIN_ANOMALY_RATIO = 1.01;
+const DEFAULT_ANOMALY_MIN_AMOUNT = 1000;
+const DEFAULT_ANOMALY_LOOKBACK_MONTHS = 3;
+const MAX_ANOMALY_LOOKBACK_MONTHS = 12;
+const DEFAULT_ANOMALY_EXCLUDED = ['exp-kira', 'exp-fatura', 'exp-taksit'];
+const ANOMALY_EPSILON = 1e-9;
 
 function isRecord(value) {
   return value !== null && typeof value === 'object';
@@ -80,14 +89,14 @@ function compareTr(a, b) {
   return String(a).localeCompare(String(b), 'tr-TR');
 }
 
-function resolveMaxItems(value) {
-  if (value === undefined || value === null) return DEFAULT_MAX_ITEMS;
+function resolveMaxItems(value, fallback = DEFAULT_MAX_ITEMS) {
+  if (value === undefined || value === null) return fallback;
   let amount = NaN;
   if (typeof value === 'number') amount = value;
   else if (typeof value === 'string' && value.trim() !== '') amount = Number(value);
-  if (Number.isNaN(amount)) return DEFAULT_MAX_ITEMS;
+  if (Number.isNaN(amount)) return fallback;
   if (amount <= 0) return 0;
-  if (!Number.isFinite(amount)) return DEFAULT_MAX_ITEMS;
+  if (!Number.isFinite(amount)) return fallback;
   return Math.floor(amount);
 }
 
@@ -462,6 +471,180 @@ export function analyzeSubscriptionChanges(options = {}) {
     });
 
     return warnings;
+  } catch (_) {
+    return [];
+  }
+}
+
+function daysInMonth(year, month) {
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysByMonth = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return daysByMonth[month - 1];
+}
+
+function parseFiniteOption(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : NaN;
+  }
+  return NaN;
+}
+
+function resolveAnomalyMinRatio(value) {
+  const parsed = parseFiniteOption(value);
+  if (!Number.isFinite(parsed) || parsed < MIN_ANOMALY_RATIO) return DEFAULT_ANOMALY_MIN_RATIO;
+  return parsed;
+}
+
+function resolveAnomalyMinAmount(value) {
+  const parsed = parseFiniteOption(value);
+  if (!Number.isFinite(parsed) || parsed < 0) return DEFAULT_ANOMALY_MIN_AMOUNT;
+  return parsed;
+}
+
+function resolveLookbackMonths(value) {
+  const parsed = parseFiniteOption(value);
+  if (!Number.isFinite(parsed)) return DEFAULT_ANOMALY_LOOKBACK_MONTHS;
+  const floored = Math.floor(parsed);
+  if (floored < 1) return 1;
+  if (floored > MAX_ANOMALY_LOOKBACK_MONTHS) return MAX_ANOMALY_LOOKBACK_MONTHS;
+  return floored;
+}
+
+function resolveExcludedCategories(value) {
+  const source = Array.isArray(value) && value.length > 0 ? value : DEFAULT_ANOMALY_EXCLUDED;
+  const excluded = new Set();
+  for (const item of source) {
+    excluded.add(String(item));
+  }
+  return excluded;
+}
+
+export function detectSpendingAnomalies(options = {}) {
+  try {
+    const opts = isRecord(options) ? options : {};
+    const limit = resolveMaxItems(opts.maxItems, DEFAULT_ANOMALY_MAX_ITEMS);
+    if (limit <= 0) return [];
+
+    if (typeof opts.monthKey !== 'string') return [];
+    const monthMatch = opts.monthKey.match(MONTH_KEY_RE);
+    if (!monthMatch) return [];
+    const targetYear = Number(monthMatch[1]);
+    const targetMonth = Number(monthMatch[2]);
+    if (targetMonth < 1 || targetMonth > 12) return [];
+
+    const now = new Date();
+    const todayKey = `${String(now.getFullYear()).padStart(4, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    if (opts.monthKey > todayKey) return [];
+
+    const targetDays = daysInMonth(targetYear, targetMonth);
+    let referenceDay = targetDays;
+    if (opts.monthKey === todayKey) {
+      const asOf = opts.asOfDay;
+      if (typeof asOf === 'number' && Number.isInteger(asOf) && asOf >= 1) {
+        referenceDay = Math.min(targetDays, Math.floor(asOf));
+      } else {
+        referenceDay = Math.min(targetDays, Math.max(1, now.getDate()));
+      }
+    }
+
+    const lookbackMonths = resolveLookbackMonths(opts.lookbackMonths);
+    const baselineCutoffs = new Map();
+    const targetAbsIndex = targetYear * 12 + (targetMonth - 1);
+    for (let offset = 1; offset <= lookbackMonths; offset += 1) {
+      const absIndex = targetAbsIndex - offset;
+      const year = Math.floor(absIndex / 12);
+      const month = absIndex - year * 12 + 1;
+      if (year < 0) continue;
+      const monthKey = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+      baselineCutoffs.set(monthKey, Math.min(referenceDay, daysInMonth(year, month)));
+    }
+
+    const minRatio = resolveAnomalyMinRatio(opts.minRatio);
+    const minAmount = resolveAnomalyMinAmount(opts.minAmount);
+    const excluded = resolveExcludedCategories(opts.excludeCategoryIds);
+
+    const currentTotals = new Map();
+    const baselineTotals = new Map();
+    const transactions = toArray(opts.transactions);
+
+    for (let index = 0; index < transactions.length; index += 1) {
+      const tx = transactions[index];
+      if (!isRecord(tx) || tx.type !== 'expense') continue;
+      if (!isValidDate(tx.date)) continue;
+      const amount = parsePositiveAmount(tx.amount);
+      if (!(amount > 0)) continue;
+
+      const txMonth = tx.date.slice(0, 7);
+      const isTargetMonth = txMonth === opts.monthKey;
+      const isBaselineMonth = !isTargetMonth && baselineCutoffs.has(txMonth);
+      if (!isTargetMonth && !isBaselineMonth) continue;
+
+      const day = Number(tx.date.slice(8, 10));
+      if (!Number.isFinite(day)) continue;
+
+      let categoryId = 'other';
+      try {
+        categoryId = String(tx.categoryId || 'other');
+      } catch (_) {
+        continue;
+      }
+      if (excluded.has(categoryId)) continue;
+
+      if (isTargetMonth) {
+        if (day > referenceDay) continue;
+        currentTotals.set(categoryId, (currentTotals.get(categoryId) || 0) + amount);
+      } else {
+        if (day > baselineCutoffs.get(txMonth)) continue;
+        let byMonth = baselineTotals.get(categoryId);
+        if (!byMonth) {
+          byMonth = new Map();
+          baselineTotals.set(categoryId, byMonth);
+        }
+        byMonth.set(txMonth, (byMonth.get(txMonth) || 0) + amount);
+      }
+    }
+
+    const anomalies = [];
+    for (const [categoryId, curRaw] of currentTotals) {
+      const byMonth = baselineTotals.get(categoryId);
+      if (!byMonth) continue;
+      const monthTotals = [];
+      for (const sum of byMonth.values()) {
+        if (sum > 0) monthTotals.push(sum);
+      }
+      if (monthTotals.length < 2) continue;
+
+      monthTotals.sort((a, b) => a - b);
+      const mid = Math.floor(monthTotals.length / 2);
+      const base = monthTotals.length % 2 === 1
+        ? monthTotals[mid]
+        : (monthTotals[mid - 1] + monthTotals[mid]) / 2;
+      if (!(base > 0)) continue;
+
+      const rawDiff = curRaw - base;
+      if (!(curRaw - base * minRatio > ANOMALY_EPSILON)) continue;
+      if (!(rawDiff >= minAmount - ANOMALY_EPSILON)) continue;
+
+      anomalies.push({
+        categoryId,
+        currentAmount: round2(curRaw),
+        baselineAmount: round2(base),
+        diff: round2(rawDiff),
+        ratioPct: Math.round((rawDiff / base) * 100),
+        baselineMonths: monthTotals.length,
+        referenceDay
+      });
+    }
+
+    anomalies.sort((a, b) => {
+      if (b.diff !== a.diff) return b.diff - a.diff;
+      if (b.ratioPct !== a.ratioPct) return b.ratioPct - a.ratioPct;
+      return compareTr(a.categoryId, b.categoryId);
+    });
+
+    return anomalies.slice(0, limit);
   } catch (_) {
     return [];
   }

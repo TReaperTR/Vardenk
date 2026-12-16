@@ -5,6 +5,15 @@
 
 ---
 
+## Akıllı Uyarılar güncellemesi — 16 Aralık 2026
+
+- **Normalin üzerinde harcama uyarısı:** Alım Kontrolü > Sağlık & Öneriler ekranında yalnızca gerçek bir sapma varsa kompakt bir uyarı şeridi görünüyor. Seçili ayın ilk günleri (bu aysa bugüne kadar, geçmiş aysa tüm ay) önceki 3 ayın aynı gün aralığıyla kategori bazında karşılaştırılıyor; kira, fatura, taksit gibi sabit giderler hesaba katılmıyor. Kategoride en az 2 dolu taban ay varsa bu ayların ortalaması (medyan) alınıyor; bu ayın tutarı ortalamanın 1,6 katından fazla ve en az 1.000 TL üstündeyse en fazla 2 satır halinde kategori adı, bu ay tutarı, son aylar ortalaması ve +% oranı gösteriliyor. "İşlemleri Gör" bağlantısı ilgili işlemlere götürüyor; sapma yoksa hiçbir şey çizilmiyor.
+- **Sade Mod'da daha sade Birikim ekranı:** Sade Mod açıkken Birikim > Varlıklarım ekranındaki 4'lü canlı piyasa şeridi kapalı bir "Piyasa ayrıntıları" başlığı altına alınıyor; varlık listesi ve toplam birikim görünür kalıyor. Sade Mod kapalıyken eski görünüm aynen korunuyor.
+- **Saf hesaplama fonksiyonu:** Harcama anomalisi hesabı yeni bir modül açılmadan mevcut bağımsız yardımcı modüle (`src/core/vardenk-insights.mjs` içindeki `VardenkInsights`) saf bir fonksiyon (`detectSpendingAnomalies`) olarak eklendi.
+- **Yeni test ve sürüm:** İki yeni davranış otomatik testlerle doğrulanıyor; mevcut 54 kontrol korunup yeni testle toplam 55/55 kontrole çıkılıyor (Test #55). Sürüm numarası 8.0.0 olarak aynı kalıyor.
+
+---
+
 ## Sadelik güncellemesi — 16 Aralık 2026
 
 - **Sade Mod artık gerçekten sade:** Sade Mod açıkken Genel Bakış ekranındaki "Bütçeler" halkaları ve "Ay özeti" karşılaştırma tablosu artık tek bir kapalı "Ayrıntılar" başlığı (Bütçeler ve ay karşılaştırması) altında geliyor; istersen dokunup açabilirsin. Üstteki günlük harcama payı, yaklaşan ödemeler ve varsa hedef kumbarası görünür kalıyor. Böylece emekli veya genç gibi sade kullanımı seçen kişilerin ekranı kısalıyor.

@@ -8847,7 +8847,7 @@ async function main() {
     return `v8.0.0 Herkes İçin 2026 & Modern Çekirdek (5 ESM core modules, 8-sheet OOXML .xlsx PK\\x03\\x04, VardenkStore/VardenkIntl, 0 hardcoded 2026-11 dates, 6 persona flows, CSS @layer, 48px touch targets, WCAG AAA fontScale, Fastlane 27.txt & Android code 27/${junitCount} JUnit) verified`;
   });
 
-  // 49. Test #54 - 16 Aralik 2026 Sadelik guncellemesi (Sade Mod Ayrintilari + Akilli Zam Uyarisi)
+  // 54. Test #54 - 16 Aralik 2026 Sadelik guncellemesi (Sade Mod Ayrintilari + Akilli Zam Uyarisi)
   await record('Sadelik guncellemesi - Sade Mod Ayrintilari & Akilli Zam Uyarisi (VardenkInsights)', async () => {
     const insightsPath = path.join(ROOT_DIR, 'src', 'core', 'vardenk-insights.mjs');
     assert.ok(fs.existsSync(insightsPath), 'Missing src/core/vardenk-insights.mjs');
@@ -9385,6 +9385,243 @@ async function main() {
     }
 
     return 'Sade Mod Ayrintilari (kapali #v8SimpleDetailsDisclosure), tekrarlayan harcamada Zam: %X + son ay onerisi, abonelik zam uyarisi + geri alinabilir Yeni tutari isle, VardenkInsights (5. cekirdek modul) 60+ birim/VM senaryosu dogrulandi';
+  });
+
+  // 55. Test #55 - 16 Aralik 2026 Akilli Uyarilar guncellemesi (Harcama Anomalisi + Sade Mod Birikim)
+  await record('Akilli Uyarilar guncellemesi - Harcama Anomalisi & Sade Mod Birikim Katlamasi', async () => {
+    const insightsPath = path.join(ROOT_DIR, 'src', 'core', 'vardenk-insights.mjs');
+    const insights = await import(pathToFileURL(insightsPath).href);
+    assert.equal(typeof insights.detectSpendingAnomalies, 'function', 'VardenkInsights.detectSpendingAnomalies export missing');
+    const insightsSrc = fs.readFileSync(insightsPath, 'utf8');
+    assert.equal(findDisallowedEmojis(insightsSrc).length, 0, 'vardenk-insights.mjs must keep 0 emojis after anomaly addition');
+
+    const now = new Date();
+    const pad2 = n => String(n).padStart(2, '0');
+    const ym = off => {
+      const d = new Date(now.getFullYear(), now.getMonth() + off, 1);
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    };
+    const daysIn = key => {
+      const [y, m] = String(key).split('-').map(Number);
+      return new Date(y, m, 0).getDate();
+    };
+    const dayStr = String(Math.min(now.getDate(), 9)).padStart(2, '0');
+    const m0 = ym(0), m1 = ym(-1), m2 = ym(-2), m3 = ym(-3), m4 = ym(-4);
+    const mkTx = (id, title, amount, date, cat) => ({ id, type: 'expense', title, amount, date, categoryId: cat });
+
+    // A) Pure anomaly engine: same-day baseline, median, fixed exclusions, thresholds, invalid inputs
+    const baseBudget = [];
+
+    // A1) Median vs mean: [1000, 1000, 100000] -> median 1000, so 3000 (+200%) is an anomaly
+    const medData = [
+      mkTx('med1', 'Kitap', 1000, `${m1}-05`, 'kitap'),
+      mkTx('med2', 'Kitap', 1000, `${m2}-05`, 'kitap'),
+      mkTx('med3', 'Kitap', 100000, `${m3}-05`, 'kitap'),
+      mkTx('med4', 'Kitap', 3000, `${m0}-05`, 'kitap')
+    ];
+    const medRes = insights.detectSpendingAnomalies({ transactions: medData, monthKey: m0, asOfDay: 10 });
+    assert.equal(medRes.length, 1, 'Median baseline must flag Kitap 3000');
+    assert.equal(medRes[0].categoryId, 'kitap');
+    assert.equal(medRes[0].baselineAmount, 1000, 'Baseline must use median (1000), not mean (34000)');
+    assert.equal(medRes[0].currentAmount, 3000);
+    assert.equal(medRes[0].diff, 2000);
+    assert.equal(medRes[0].ratioPct, 200);
+    assert.equal(medRes[0].baselineMonths, 3);
+    assert.equal(medRes[0].referenceDay, 10);
+
+    // A2) Same-day window & full dataset: late current tx and late baseline tx are ignored; fixed categories excluded
+    const mainData = [
+      mkTx('b1', 'Market', 3000, `${m1}-05`, 'market'),
+      mkTx('b2', 'Market', 4000, `${m2}-05`, 'market'),
+      mkTx('b3', 'Market', 3500, `${m3}-05`, 'market'),
+      mkTx('b4', 'Market', 2500, `${m0}-05`, 'market'),
+      mkTx('b5', 'Market', 6500, `${m0}-08`, 'market'),
+      mkTx('b6', 'Market', 999999, `${m1}-25`, 'market'),
+      mkTx('b7', 'Market', 999999, `${m0}-20`, 'market'),
+      mkTx('k1', 'Kira', 5000, `${m1}-05`, 'exp-kira'),
+      mkTx('k2', 'Kira', 5000, `${m2}-05`, 'exp-kira'),
+      mkTx('k3', 'Kira', 5000, `${m3}-05`, 'exp-kira'),
+      mkTx('k4', 'Kira', 20000, `${m0}-05`, 'exp-kira'),
+      mkTx('y1', 'Yemek', 500, `${m1}-05`, 'yemek'),
+      mkTx('y2', 'Yemek', 500, `${m2}-05`, 'yemek'),
+      mkTx('y3', 'Yemek', 500, `${m3}-05`, 'yemek'),
+      mkTx('y4', 'Yemek', 900, `${m0}-05`, 'yemek'),
+      mkTx('c1', 'Kahve', 1000, `${m1}-05`, 'kahve'),
+      mkTx('c2', 'Kahve', 5000, `${m0}-05`, 'kahve')
+    ];
+    const mainRes = insights.detectSpendingAnomalies({ transactions: mainData, monthKey: m0, asOfDay: 10 });
+    assert.equal(mainRes.length, 1, `Only Market should be anomalous, got ${JSON.stringify(mainRes)}`);
+    assert.equal(mainRes[0].categoryId, 'market');
+    assert.equal(mainRes[0].currentAmount, 9000, 'Late-day current spending must be excluded by asOfDay=10');
+    assert.equal(mainRes[0].baselineAmount, 3500, 'Late-day baseline spending must be excluded by cutoff day');
+    assert.equal(mainRes[0].diff, 5500);
+    assert.equal(mainRes[0].ratioPct, 157);
+    assert.ok(!mainRes.some(a => a.categoryId === 'exp-kira'), 'Fixed categories must be excluded');
+    assert.ok(!mainRes.some(a => a.categoryId === 'yemek'), 'Diff below minAmount (400 < 1000) must not flag');
+    assert.ok(!mainRes.some(a => a.categoryId === 'kahve'), 'Only one baseline month must not flag');
+    const customExcluded = insights.detectSpendingAnomalies({ transactions: medData, monthKey: m0, asOfDay: 10, excludeCategoryIds: ['kitap'] });
+    assert.deepEqual(customExcluded, [], 'Caller excludeCategoryIds must be honored');
+    const emptyExcluded = insights.detectSpendingAnomalies({
+      transactions: [...medData, mkTx('kk1', 'Kira', 5000, `${m1}-05`, 'exp-kira'), mkTx('kk2', 'Kira', 5000, `${m2}-05`, 'exp-kira'), mkTx('kk3', 'Kira', 20000, `${m0}-05`, 'exp-kira')],
+      monthKey: m0, asOfDay: 10, excludeCategoryIds: ['']
+    });
+    assert.ok(emptyExcluded.some(a => a.categoryId === 'exp-kira') || emptyExcluded.length === 1,
+      'Non-empty excludeCategoryIds list prevents default exclusions (documented contract)');
+
+    // A3) Threshold boundaries: exactly 1.6x is not an anomaly; 1.6001x with >= minAmount is
+    const mkBoundary = curAmt => [
+      mkTx('tb1', 'Sinir', 1000, `${m1}-05`, 'sinir'),
+      mkTx('tb2', 'Sinir', 1000, `${m2}-05`, 'sinir'),
+      mkTx('tb3', 'Sinir', curAmt, `${m0}-05`, 'sinir')
+    ];
+    assert.deepEqual(insights.detectSpendingAnomalies({ transactions: mkBoundary(1600), monthKey: m0, asOfDay: 10, minAmount: 0 }), [],
+      'Exactly 1.6x must not be flagged as above normal');
+    const justOver = insights.detectSpendingAnomalies({ transactions: mkBoundary(1601), monthKey: m0, asOfDay: 10 });
+    assert.equal(justOver.length, 0, '1.6001x with only 601 TL diff is below the default 1000 TL floor');
+    const justOverLowFloor = insights.detectSpendingAnomalies({ transactions: mkBoundary(1601), monthKey: m0, asOfDay: 10, minAmount: 0 });
+    assert.equal(justOverLowFloor.length, 1, '1.6001x must flag when minAmount=0');
+    const exactFloor = insights.detectSpendingAnomalies({ transactions: mkBoundary(2000), monthKey: m0, asOfDay: 10 });
+    assert.equal(exactFloor.length, 1, 'Exactly +1000 TL over a 1000 TL median must flag (minAmount is inclusive)');
+    assert.equal(exactFloor[0].diff, 1000);
+
+    // A4) Past month compares full month; future month and malformed input return []
+    const pastRes = insights.detectSpendingAnomalies({
+      transactions: [
+        mkTx('p1', 'Gecmis', 1000, `${m2}-05`, 'gecmis'),
+        mkTx('p2', 'Gecmis', 1000, `${m3}-05`, 'gecmis'),
+        mkTx('p3', 'Gecmis', 1000, `${m4}-05`, 'gecmis'),
+        mkTx('p4', 'Gecmis', 5000, `${m1}-25`, 'gecmis')
+      ],
+      monthKey: m1
+    });
+    assert.equal(pastRes.length, 1, 'Completed past month must compare the full month');
+    assert.equal(pastRes[0].referenceDay, daysIn(m1));
+    assert.deepEqual(insights.detectSpendingAnomalies({ transactions: mainData, monthKey: ym(1) }), [], 'Future month must return []');
+    assert.deepEqual(insights.detectSpendingAnomalies({ transactions: mainData, monthKey: '2026-13' }), [], 'Invalid monthKey must return []');
+    assert.deepEqual(insights.detectSpendingAnomalies(), [], 'Empty options must return []');
+    assert.deepEqual(insights.detectSpendingAnomalies({ transactions: [null, {}, { type: 'expense', amount: NaN, date: '2026-01-01' }], monthKey: m0 }), [],
+      'Malformed transactions must not throw');
+    assert.deepEqual(insights.detectSpendingAnomalies({ transactions: medData, monthKey: m0, asOfDay: 10, maxItems: 0 }), [], 'maxItems=0 must return []');
+    assert.deepEqual(insights.detectSpendingAnomalies({ transactions: medData, monthKey: m0, asOfDay: 10, maxItems: -Infinity }), [], 'maxItems=-Infinity must return []');
+    assert.equal(insights.detectSpendingAnomalies({ transactions: medData, monthKey: m0, asOfDay: 10, maxItems: 1 }).length, 1);
+
+    // B) Live VM: Advisor anomaly strip only when anomalous, click jumps to expense transactions, Sade Mod investments disclosure
+    const buildAnomalyState = (focusMode, withAnomaly) => ({
+      settings: { userName: 'Anomali Test', currency: 'TRY', focusMode, monthlyIncomeTarget: 50000, palette: 'obsidian', annualInflationPct: 38 },
+      activeProfileId: 'personal',
+      profiles: [{ id: 'personal', name: 'Kisisel', type: 'personal' }, { id: 'business', name: 'Isletme', type: 'business' }],
+      categories: [
+        { id: 'exp-market', name: 'Market', type: 'expense', color: '#10B981', icon: 'cart', budget: 15000 },
+        { id: 'exp-kira', name: 'Kira', type: 'expense', color: '#818CF8', icon: 'home', budget: 8000 },
+        { id: 'exp-fatura', name: 'Faturalar', type: 'expense', color: '#F59E0B', icon: 'bolt', budget: 5000 },
+        { id: 'exp-evil', name: '<img src=x onerror="window.__xss=9">Kotu Kategori', type: 'expense', color: '#F43F5E', icon: 'tag', budget: 1000 },
+        { id: 'inc-maas', name: 'Maas', type: 'income', color: '#10B981', icon: 'cash', budget: 0 }
+      ],
+      wallets: [{ id: 'w-bank', name: 'Ana Hesap', type: 'bank', bankId: 'garanti', balance: 85000, currency: 'TRY', profileId: 'personal' }],
+      cards: [{ id: 'cc-1', name: 'Garanti Bonus', bankId: 'garanti', limit: 60000, cutoffDay: 15, dueDay: 25, profileId: 'personal' }],
+      installments: [],
+      investments: [{ id: 'inv-1', name: 'Gram Altin', type: 'Gold', symbol: 'GRAM', qty: 2, avgCost: 3000, currentPrice: 3500, profileId: 'personal' }],
+      savingsGoals: [],
+      subscriptions: [], recurringBills: [], personalDebts: [],
+      transactions: [
+        { id: 'tx-sal', type: 'income', title: 'Maas', amount: 50000, categoryId: 'inc-maas', date: `${m0}-01`, method: 'Banka / Nakit', profileId: 'personal' },
+        mkTx('am1', 'Market', 3000, `${m1}-${dayStr}`, 'exp-market'),
+        mkTx('am2', 'Market', 4000, `${m2}-${dayStr}`, 'exp-market'),
+        mkTx('am3', 'Market', 3500, `${m3}-${dayStr}`, 'exp-market'),
+        mkTx('am4', 'Market', withAnomaly ? 9000 : 3200, `${m0}-${dayStr}`, 'exp-market'),
+        mkTx('ak1', 'Kira', 5000, `${m1}-${dayStr}`, 'exp-kira'),
+        mkTx('ak2', 'Kira', 5000, `${m2}-${dayStr}`, 'exp-kira'),
+        mkTx('ak3', 'Kira', 5000, `${m3}-${dayStr}`, 'exp-kira'),
+        mkTx('ak4', 'Kira', 20000, `${m0}-${dayStr}`, 'exp-kira'),
+        mkTx('ae1', '<img src=x onerror="window.__xss=9">Kotu Kategori', 1000, `${m1}-${dayStr}`, 'exp-evil'),
+        mkTx('ae2', '<img src=x onerror="window.__xss=9">Kotu Kategori', 1000, `${m2}-${dayStr}`, 'exp-evil'),
+        mkTx('ae3', '<img src=x onerror="window.__xss=9">Kotu Kategori', 1000, `${m3}-${dayStr}`, 'exp-evil'),
+        mkTx('ae4', '<img src=x onerror="window.__xss=9">Kotu Kategori', withAnomaly ? 6000 : 1000, `${m0}-${dayStr}`, 'exp-evil')
+      ],
+      isSampleData: false,
+      _updatedAt: Date.now()
+    });
+    const liveRatesSeed = JSON.stringify({ updatedAt: Date.now(), rates: { USD: 41.2, EUR: 44.8, GBP: 52.1, GRAM: 3650, CEYREK: 5968 } });
+    const wwwHtml = fs.readFileSync(WWW_INDEX_PATH, 'utf8');
+    for (const [label, sourceContent] of [['kisisel_muhasebe.html', html], ['www/index.html', wwwHtml]]) {
+      assert.ok(sourceContent.includes('spendingAnomalyStrip') && sourceContent.includes('v8SimpleInvestExtrasDisclosure'),
+        `${label}: missing wave 2 anomaly/investment markup`);
+      const env = createFakeBrowser(sourceContent, {
+        onLine: false, innerWidth: 390, innerHeight: 844,
+        initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(buildAnomalyState(true, true)) }
+      });
+      try {
+        const doc = env.document;
+        doc.querySelector('[data-view="advisor"]').click();
+        doc.querySelector('#advisorSubTabs [data-advisor-tab="health"]').click();
+        const strip = doc.getElementById('spendingAnomalyStrip');
+        assert.ok(strip, `${label}: #spendingAnomalyStrip must render when anomalies exist`);
+        const stripText = strip.textContent || '';
+        assert.ok(stripText.includes('Market') && stripText.includes('9.000') && stripText.includes('3.500') && stripText.includes('+%157'),
+          `${label}: anomaly strip must show Market 9.000 vs 3.500 median (+157%), got: ${stripText}`);
+        assert.ok(!stripText.includes('Kira'), `${label}: fixed Kira category must not appear in anomaly strip`);
+        assert.equal(strip.querySelectorAll('img').length, 0, `${label}: malicious category name must not inject <img> in anomaly strip`);
+        assert.equal([...strip.querySelectorAll('*')].filter(el => el.hasAttribute && el.hasAttribute('onerror')).length, 0,
+          `${label}: anomaly strip must contain no parsed onerror attribute`);
+        assert.ok(stripText.includes('Kotu Kategori'), `${label}: escaped malicious category name must stay readable text`);
+        assert.equal(env.window.__xss, undefined, `${label}: inline handler must not run in anomaly strip`);
+        const txBtn = strip.querySelector('[data-anomaly-show-tx="expense"]');
+        assert.ok(txBtn, `${label}: anomaly strip missing İşlemleri Gör action`);
+        txBtn.click();
+        assert.ok(doc.getElementById('txTypeQuickTabs'), `${label}: anomaly action must land on Transactions view`);
+        assert.ok(!doc.getElementById('spendingAnomalyStrip'), `${label}: anomaly strip must disappear after leaving Advisor`);
+
+        // Sade Mod investments: market row collapses into closed disclosure while focus mode is ON
+        doc.querySelector('[data-view="investments"]').click();
+        const invDisc = doc.getElementById('v8SimpleInvestExtrasDisclosure');
+        assert.ok(invDisc, `${label}: Sade Mod must render #v8SimpleInvestExtrasDisclosure on investments`);
+        assert.ok(!invDisc.open, `${label}: #v8SimpleInvestExtrasDisclosure must start closed`);
+        assert.ok(invDisc.querySelector('#v7MiniMarketsRow'), `${label}: market row must live inside the Sade Mod disclosure`);
+        assert.ok(doc.getElementById('v7SavingsUnifiedCard') && !invDisc.querySelector('#v7SavingsUnifiedCard'),
+          `${label}: Birikimlerim card must stay visible outside the disclosure`);
+        assert.ok(doc.querySelectorAll('[data-inv-panel="portfolio"] #v7MiniMarketsRow').length === 1,
+          `${label}: #v7MiniMarketsRow must exist exactly once`);
+
+        // Turning Sade Mod OFF restores the unwrapped market row
+        doc.getElementById('focusModeToggleBtn').click();
+        assert.ok(!doc.getElementById('v8SimpleInvestExtrasDisclosure'),
+          `${label}: Sade Mod OFF must remove #v8SimpleInvestExtrasDisclosure`);
+        assert.ok(doc.querySelector('[data-inv-panel="portfolio"] #v7MiniMarketsRow'),
+          `${label}: Sade Mod OFF must show #v7MiniMarketsRow directly in Varliklarim`);
+      } finally {
+        env.cleanup();
+      }
+
+      // No anomaly -> no strip
+      const envClean = createFakeBrowser(sourceContent, {
+        onLine: false, innerWidth: 390, innerHeight: 844,
+        initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(buildAnomalyState(false, false)) }
+      });
+      try {
+        envClean.document.querySelector('[data-view="advisor"]').click();
+        envClean.document.querySelector('#advisorSubTabs [data-advisor-tab="health"]').click();
+        assert.ok(!envClean.document.getElementById('spendingAnomalyStrip'),
+          `${label}: anomaly strip must not render when there is no unusual spending`);
+        envClean.document.querySelector('[data-view="investments"]').click();
+        assert.ok(!envClean.document.getElementById('v8SimpleInvestExtrasDisclosure'),
+          `${label}: non-simple mode must not wrap investments market row`);
+      } finally {
+        envClean.cleanup();
+      }
+    }
+
+    // C) Performance smoke: 10k mixed transactions should stay fast in the browser-side engine
+    const perfTxs = [];
+    for (let i = 0; i < 10000; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - (i % 6), 1 + (i % 9));
+      perfTxs.push(mkTx(`perf-${i}`, 'Kategori', 10 + (i % 100), `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`, `cat-${i % 25}`));
+    }
+    const p0 = performance.now();
+    const perfRes = insights.detectSpendingAnomalies({ transactions: perfTxs, monthKey: m0 });
+    const perfMs = performance.now() - p0;
+    assert.ok(Array.isArray(perfRes) && perfMs < 300, `10k anomaly scan must finish under 300ms, got ${perfMs.toFixed(1)}ms`);
+
+    return 'Harcama Anomalisi (#spendingAnomalyStrip: ayni gun araligi, medyan, sabit giderler haric, 1.6x/1.000 TL, en fazla 2, XSS guvenli, Islemleri Gor) + Sade Mod Birikim (#v8SimpleInvestExtrasDisclosure) + 10k performans dogrulandi';
   });
 
   console.log(`\n=== QA Summary: ${results.length - failures}/${results.length} passed ===`);

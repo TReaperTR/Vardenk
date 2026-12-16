@@ -8,7 +8,7 @@ tekrar etmez. Her göreve başlamadan önce kök `AGENTS.md` dosyasını eksiksi
 1. Vardenk proje kökünü, etkin dalı ve
    bekleyen dosya durumunu salt okunur denetle; başka oturumun işini ezme.
 2. Proje belgelerine rollerine göre başvur (aktif sürüm: `v8.0.0`, Android
-   `versionCode 27`, QA `54/54` + `qa:ui-audit` `32/32` `warningsCount=0` +
+   `versionCode 27`, QA `55/55` + `qa:ui-audit` `32/32` `warningsCount=0` +
    geniş `qa:e2e` + `22/22` Android JUnit):
    - **Tarayıcı Destek Politikası (Browser Support Policy):** Hedef çalışma
      zamanları **Electron 45 (Chromium `>= 136`)**, **Android System WebView
@@ -29,7 +29,9 @@ tekrar etmez. Her göreve başlamadan önce kök `AGENTS.md` dosyasını eksiksi
      `48px` dokunma hedefleri, CSS `@layer`, `VardenkStore` + `AbortController`,
      `VardenkIntl`, Popover API, `#v8SafeSpendHero`, `#v8ShopActionBar`,
      `#v8UpcomingBillsCard`, `#v8ActiveGoalDashCard`, `#txFastSplitStrip`,
-     `Çeyrek Altın`), **`v7.0.0` "Tek Bakışta Sade Finans"** (4+1 sakin gezinme
+     `Çeyrek Altın`, `#spendingAnomalyStrip` harcama anomalisi uyarısı ve
+     `#v8SimpleInvestExtrasDisclosure` Sade Mod Birikim "Piyasa ayrıntıları"
+     başlığı), **`v7.0.0` "Tek Bakışta Sade Finans"** (4+1 sakin gezinme
      `Özet`/`İşlemler`/`+`/`Kartlar`/`Birikim`, 3 öğeli üst bar + birleşik
      `#profileToolsDrawer`, 7. tema `indigo` "Gece İndigo", `#v7PendingNotifBar`,
      `#v7SpendPaceCard` + `#v7BudgetRingsRail` + `#v7MonthSummaryCard`, 2
@@ -83,7 +85,7 @@ tekrar etmez. Her göreve başlamadan önce kök `AGENTS.md` dosyasını eksiksi
    - `README.md`: kurulum, kullanım özeti, `Vardenk-Setup-8.0.0.exe` /
      `Vardenk-8.0.0-Portable.exe` / `Vardenk-Store-8.0.0-x64.appx`, Winget,
      Android APK/AAB, `build:core`, `pc:msix`, `pc:store-assets`, `build:site`,
-     `relay:start`, `build:css`, `pc:cert:status`, `qa:verify` (`54/54`),
+     `relay:start`, `build:css`, `pc:cert:status`, `qa:verify` (`55/55`),
      `qa:ui-audit` (`32/32`, `warningsCount=0`) ve `qa:e2e` komutları.
    - `docs/PRIVACY_POLICY.md`: Türkçe + İngilizce gizlilik politikası
      (`web-mobile/privacy.html` ve `#privacyPolicyModal` ile uyumlu;
@@ -102,7 +104,7 @@ tekrar etmez. Her göreve başlamadan önce kök `AGENTS.md` dosyasını eksiksi
    `npm run build:site`) ile üret.
 4. `git add -A` kullanma; `*.jks`, `*.keystore`, `android/local.properties`,
    `.env*` ve GitHub tokenlarını asla sahneleme veya commit etme.
-5. Her derleme veya `git push` öncesinde `npm run qa:verify` (`54/54`) çalıştır;
+5. Her derleme veya `git push` öncesinde `npm run qa:verify` (`55/55`) çalıştır;
    arayüz veya kalıcılık değişikliklerinde `npm run qa:ui-audit` (`warningsCount=0`)
    ve `npm run qa:e2e` doğrula.
 

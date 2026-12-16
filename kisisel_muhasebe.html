@@ -5970,16 +5970,25 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
   // --- vardenk-insights.mjs -> globalThis.VardenkInsights ---
   (function (root) {
     'use strict';
-// Vardenk Core Module: Recurring expense grouping and subscription price-rise insights.
-// Vardenk çekirdek modülü: Tekrarlayan gider gruplama ve abonelik zam uyarıları (sıfır bağımlılık).
+// Vardenk Core Module: Recurring expense grouping, subscription price-rise and spending anomaly insights.
+// Vardenk çekirdek modülü: Tekrarlayan gider gruplama, abonelik zam uyarıları ve harcama anomalisi (sıfır bağımlılık).
 
 const DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MONTH_KEY_RE = /^(\d{4})-(\d{2})$/;
 const MAX_AMOUNT = 1e12;
 const DEFAULT_EXPENSE_TITLE = 'Düzenli Ödeme';
 const DEFAULT_SUBSCRIPTION_TITLE = 'Abonelik';
 const DEFAULT_MAX_ITEMS = 4;
 const DEFAULT_MIN_CHANGE_PCT = 3;
 const DEFAULT_MIN_CHANGE_AMOUNT = 1;
+const DEFAULT_ANOMALY_MAX_ITEMS = 2;
+const DEFAULT_ANOMALY_MIN_RATIO = 1.6;
+const MIN_ANOMALY_RATIO = 1.01;
+const DEFAULT_ANOMALY_MIN_AMOUNT = 1000;
+const DEFAULT_ANOMALY_LOOKBACK_MONTHS = 3;
+const MAX_ANOMALY_LOOKBACK_MONTHS = 12;
+const DEFAULT_ANOMALY_EXCLUDED = ['exp-kira', 'exp-fatura', 'exp-taksit'];
+const ANOMALY_EPSILON = 1e-9;
 
 function isRecord(value) {
   return value !== null && typeof value === 'object';
@@ -6052,14 +6061,14 @@ function compareTr(a, b) {
   return String(a).localeCompare(String(b), 'tr-TR');
 }
 
-function resolveMaxItems(value) {
-  if (value === undefined || value === null) return DEFAULT_MAX_ITEMS;
+function resolveMaxItems(value, fallback = DEFAULT_MAX_ITEMS) {
+  if (value === undefined || value === null) return fallback;
   let amount = NaN;
   if (typeof value === 'number') amount = value;
   else if (typeof value === 'string' && value.trim() !== '') amount = Number(value);
-  if (Number.isNaN(amount)) return DEFAULT_MAX_ITEMS;
+  if (Number.isNaN(amount)) return fallback;
   if (amount <= 0) return 0;
-  if (!Number.isFinite(amount)) return DEFAULT_MAX_ITEMS;
+  if (!Number.isFinite(amount)) return fallback;
   return Math.floor(amount);
 }
 
@@ -6438,7 +6447,181 @@ function analyzeSubscriptionChanges(options = {}) {
     return [];
   }
 }
-    root.VardenkInsights = Object.freeze({ groupRecurringExpenses, analyzeSubscriptionChanges });
+
+function daysInMonth(year, month) {
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysByMonth = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return daysByMonth[month - 1];
+}
+
+function parseFiniteOption(value) {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  if (typeof value === 'string' && value.trim() !== '') {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : NaN;
+  }
+  return NaN;
+}
+
+function resolveAnomalyMinRatio(value) {
+  const parsed = parseFiniteOption(value);
+  if (!Number.isFinite(parsed) || parsed < MIN_ANOMALY_RATIO) return DEFAULT_ANOMALY_MIN_RATIO;
+  return parsed;
+}
+
+function resolveAnomalyMinAmount(value) {
+  const parsed = parseFiniteOption(value);
+  if (!Number.isFinite(parsed) || parsed < 0) return DEFAULT_ANOMALY_MIN_AMOUNT;
+  return parsed;
+}
+
+function resolveLookbackMonths(value) {
+  const parsed = parseFiniteOption(value);
+  if (!Number.isFinite(parsed)) return DEFAULT_ANOMALY_LOOKBACK_MONTHS;
+  const floored = Math.floor(parsed);
+  if (floored < 1) return 1;
+  if (floored > MAX_ANOMALY_LOOKBACK_MONTHS) return MAX_ANOMALY_LOOKBACK_MONTHS;
+  return floored;
+}
+
+function resolveExcludedCategories(value) {
+  const source = Array.isArray(value) && value.length > 0 ? value : DEFAULT_ANOMALY_EXCLUDED;
+  const excluded = new Set();
+  for (const item of source) {
+    excluded.add(String(item));
+  }
+  return excluded;
+}
+
+function detectSpendingAnomalies(options = {}) {
+  try {
+    const opts = isRecord(options) ? options : {};
+    const limit = resolveMaxItems(opts.maxItems, DEFAULT_ANOMALY_MAX_ITEMS);
+    if (limit <= 0) return [];
+
+    if (typeof opts.monthKey !== 'string') return [];
+    const monthMatch = opts.monthKey.match(MONTH_KEY_RE);
+    if (!monthMatch) return [];
+    const targetYear = Number(monthMatch[1]);
+    const targetMonth = Number(monthMatch[2]);
+    if (targetMonth < 1 || targetMonth > 12) return [];
+
+    const now = new Date();
+    const todayKey = `${String(now.getFullYear()).padStart(4, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    if (opts.monthKey > todayKey) return [];
+
+    const targetDays = daysInMonth(targetYear, targetMonth);
+    let referenceDay = targetDays;
+    if (opts.monthKey === todayKey) {
+      const asOf = opts.asOfDay;
+      if (typeof asOf === 'number' && Number.isInteger(asOf) && asOf >= 1) {
+        referenceDay = Math.min(targetDays, Math.floor(asOf));
+      } else {
+        referenceDay = Math.min(targetDays, Math.max(1, now.getDate()));
+      }
+    }
+
+    const lookbackMonths = resolveLookbackMonths(opts.lookbackMonths);
+    const baselineCutoffs = new Map();
+    const targetAbsIndex = targetYear * 12 + (targetMonth - 1);
+    for (let offset = 1; offset <= lookbackMonths; offset += 1) {
+      const absIndex = targetAbsIndex - offset;
+      const year = Math.floor(absIndex / 12);
+      const month = absIndex - year * 12 + 1;
+      if (year < 0) continue;
+      const monthKey = `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`;
+      baselineCutoffs.set(monthKey, Math.min(referenceDay, daysInMonth(year, month)));
+    }
+
+    const minRatio = resolveAnomalyMinRatio(opts.minRatio);
+    const minAmount = resolveAnomalyMinAmount(opts.minAmount);
+    const excluded = resolveExcludedCategories(opts.excludeCategoryIds);
+
+    const currentTotals = new Map();
+    const baselineTotals = new Map();
+    const transactions = toArray(opts.transactions);
+
+    for (let index = 0; index < transactions.length; index += 1) {
+      const tx = transactions[index];
+      if (!isRecord(tx) || tx.type !== 'expense') continue;
+      if (!isValidDate(tx.date)) continue;
+      const amount = parsePositiveAmount(tx.amount);
+      if (!(amount > 0)) continue;
+
+      const txMonth = tx.date.slice(0, 7);
+      const isTargetMonth = txMonth === opts.monthKey;
+      const isBaselineMonth = !isTargetMonth && baselineCutoffs.has(txMonth);
+      if (!isTargetMonth && !isBaselineMonth) continue;
+
+      const day = Number(tx.date.slice(8, 10));
+      if (!Number.isFinite(day)) continue;
+
+      let categoryId = 'other';
+      try {
+        categoryId = String(tx.categoryId || 'other');
+      } catch (_) {
+        continue;
+      }
+      if (excluded.has(categoryId)) continue;
+
+      if (isTargetMonth) {
+        if (day > referenceDay) continue;
+        currentTotals.set(categoryId, (currentTotals.get(categoryId) || 0) + amount);
+      } else {
+        if (day > baselineCutoffs.get(txMonth)) continue;
+        let byMonth = baselineTotals.get(categoryId);
+        if (!byMonth) {
+          byMonth = new Map();
+          baselineTotals.set(categoryId, byMonth);
+        }
+        byMonth.set(txMonth, (byMonth.get(txMonth) || 0) + amount);
+      }
+    }
+
+    const anomalies = [];
+    for (const [categoryId, curRaw] of currentTotals) {
+      const byMonth = baselineTotals.get(categoryId);
+      if (!byMonth) continue;
+      const monthTotals = [];
+      for (const sum of byMonth.values()) {
+        if (sum > 0) monthTotals.push(sum);
+      }
+      if (monthTotals.length < 2) continue;
+
+      monthTotals.sort((a, b) => a - b);
+      const mid = Math.floor(monthTotals.length / 2);
+      const base = monthTotals.length % 2 === 1
+        ? monthTotals[mid]
+        : (monthTotals[mid - 1] + monthTotals[mid]) / 2;
+      if (!(base > 0)) continue;
+
+      const rawDiff = curRaw - base;
+      if (!(curRaw - base * minRatio > ANOMALY_EPSILON)) continue;
+      if (!(rawDiff >= minAmount - ANOMALY_EPSILON)) continue;
+
+      anomalies.push({
+        categoryId,
+        currentAmount: round2(curRaw),
+        baselineAmount: round2(base),
+        diff: round2(rawDiff),
+        ratioPct: Math.round((rawDiff / base) * 100),
+        baselineMonths: monthTotals.length,
+        referenceDay
+      });
+    }
+
+    anomalies.sort((a, b) => {
+      if (b.diff !== a.diff) return b.diff - a.diff;
+      if (b.ratioPct !== a.ratioPct) return b.ratioPct - a.ratioPct;
+      return compareTr(a.categoryId, b.categoryId);
+    });
+
+    return anomalies.slice(0, limit);
+  } catch (_) {
+    return [];
+  }
+}
+    root.VardenkInsights = Object.freeze({ groupRecurringExpenses, analyzeSubscriptionChanges, detectSpendingAnomalies });
   })(typeof globalThis !== "undefined" ? globalThis : window);
   </script>
   <!-- VARDENK_CORE_MODULES_END -->
@@ -20570,6 +20753,7 @@ function analyzeSubscriptionChanges(options = {}) {
           activeInvSubtab = 'goals';
         }
         const curInvTab = ['portfolio', 'goals', 'wallets', 'markets'].includes(activeInvSubtab) ? activeInvSubtab : 'portfolio';
+        const invSimpleMode = !!(state.settings && state.settings.focusMode);
 
         // Varlık türüne göre yatay çubuk dağılımı
         const typePalette = { 'Altın': '#F59E0B', 'Döviz': '#10B981', 'Fon / Hisse': '#7C83FF', 'Kripto': '#0EA5E9' };
@@ -20604,23 +20788,7 @@ function analyzeSubscriptionChanges(options = {}) {
           { key: 'GRAM', label: 'Gram Altın', rate: gramRateVal, dec: 0, chg: liveRates.changes?.GRAM },
           { key: 'CEYREK', label: 'Çeyrek Altın', rate: ceyrekRateVal, dec: 0, chg: liveRates.changes?.CEYREK ?? liveRates.changes?.GRAM }
         ];
-
-        container.innerHTML = `
-          <!-- Birleşik Birikim Sekme Şeridi: 2 Ana Sekme (Varlıklarım | Hedefler) + İkincil Hesaplar & Piyasalar -->
-          <div id="investmentsSubTabs" class="flex flex-wrap items-center justify-between gap-2 fade-in" role="tablist" aria-label="Birikim, Hedef ve Piyasa Bölümleri">
-            <div class="bp-seg-tabs bp-seg-tabs-2 w-full sm:w-auto sm:inline-grid">
-              <button type="button" role="tab" aria-selected="${curInvTab === 'portfolio' ? 'true' : 'false'}" data-inv-tab="portfolio" class="bp-seg-tab ${curInvTab === 'portfolio' ? 'active' : ''}">Varlıklarım</button>
-              <button type="button" role="tab" aria-selected="${curInvTab === 'goals' ? 'true' : 'false'}" data-inv-tab="goals" class="bp-seg-tab ${curInvTab === 'goals' ? 'active' : ''}">Hedefler (${profGoals.length})</button>
-            </div>
-            <div class="flex items-center gap-1.5 ml-auto">
-              <button type="button" role="tab" aria-selected="${curInvTab === 'wallets' ? 'true' : 'false'}" data-inv-tab="wallets" class="px-3 min-h-[36px] rounded-xl text-xs font-semibold transition whitespace-nowrap ${curInvTab === 'wallets' ? 'btn-accent active' : 'surface-elevated text-muted hover:text-accent'}">Hesaplar (${profWallets.length})</button>
-              <button type="button" role="tab" aria-selected="${curInvTab === 'markets' ? 'true' : 'false'}" data-inv-tab="markets" class="px-3 min-h-[36px] rounded-xl text-xs font-semibold transition whitespace-nowrap ${curInvTab === 'markets' ? 'btn-accent active' : 'surface-elevated text-muted hover:text-accent'}">Piyasalar</button>
-            </div>
-          </div>
-
-          <!-- PANEL 1: VARLIKLARIM -->
-          <div data-inv-panel="portfolio" class="${curInvTab === 'portfolio' ? '' : 'hidden'} space-y-5">
-            <!-- Üst 4 Mini Canlı Piyasa Sparkline Kartı (#v7MiniMarketsRow) -->
+        const miniMarketsRowHtml = `
             <div id="v7MiniMarketsRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 fade-in">
               ${miniMarkets.map(m => {
                 const isUp = Number(m.chg || 0) >= 0;
@@ -20639,7 +20807,35 @@ function analyzeSubscriptionChanges(options = {}) {
                   </button>
                 `;
               }).join('')}
+            </div>`;
+
+        container.innerHTML = `
+          <!-- Birleşik Birikim Sekme Şeridi: 2 Ana Sekme (Varlıklarım | Hedefler) + İkincil Hesaplar & Piyasalar -->
+          <div id="investmentsSubTabs" class="flex flex-wrap items-center justify-between gap-2 fade-in" role="tablist" aria-label="Birikim, Hedef ve Piyasa Bölümleri">
+            <div class="bp-seg-tabs bp-seg-tabs-2 w-full sm:w-auto sm:inline-grid">
+              <button type="button" role="tab" aria-selected="${curInvTab === 'portfolio' ? 'true' : 'false'}" data-inv-tab="portfolio" class="bp-seg-tab ${curInvTab === 'portfolio' ? 'active' : ''}">Varlıklarım</button>
+              <button type="button" role="tab" aria-selected="${curInvTab === 'goals' ? 'true' : 'false'}" data-inv-tab="goals" class="bp-seg-tab ${curInvTab === 'goals' ? 'active' : ''}">Hedefler (${profGoals.length})</button>
             </div>
+            <div class="flex items-center gap-1.5 ml-auto">
+              <button type="button" role="tab" aria-selected="${curInvTab === 'wallets' ? 'true' : 'false'}" data-inv-tab="wallets" class="px-3 min-h-[36px] rounded-xl text-xs font-semibold transition whitespace-nowrap ${curInvTab === 'wallets' ? 'btn-accent active' : 'surface-elevated text-muted hover:text-accent'}">Hesaplar (${profWallets.length})</button>
+              <button type="button" role="tab" aria-selected="${curInvTab === 'markets' ? 'true' : 'false'}" data-inv-tab="markets" class="px-3 min-h-[36px] rounded-xl text-xs font-semibold transition whitespace-nowrap ${curInvTab === 'markets' ? 'btn-accent active' : 'surface-elevated text-muted hover:text-accent'}">Piyasalar</button>
+            </div>
+          </div>
+
+          <!-- PANEL 1: VARLIKLARIM -->
+          <div data-inv-panel="portfolio" class="${curInvTab === 'portfolio' ? '' : 'hidden'} space-y-5">
+            <!-- Üst 4 Mini Canlı Piyasa Sparkline Kartı (#v7MiniMarketsRow): Sade Mod'da kapalı "Piyasa ayrıntıları" başlığında -->
+            ${invSimpleMode ? `
+              <details id="v8SimpleInvestExtrasDisclosure" class="bp-disclosure fade-in">
+                <summary>
+                  <span>Piyasa ayrıntıları</span>
+                  <span class="ml-auto text-xs font-normal text-muted">Dolar · Euro · Altın</span>
+                </summary>
+                <div class="bp-disclosure-body">
+                  ${miniMarketsRowHtml}
+                </div>
+              </details>
+            ` : miniMarketsRowHtml}
 
             <!-- Birleşik Birikimlerim Kartı (#v7SavingsUnifiedCard) -->
             <div id="v7SavingsUnifiedCard" class="bp-card p-5 sm:p-6 fade-in space-y-4">
@@ -28930,6 +29126,13 @@ function analyzeSubscriptionChanges(options = {}) {
         if (pendingSimPrefill) { currentAdvisorSubtab = 'decision'; _simWizardStep = 1; }
         const advTab = ['decision', 'health', 'calculators'].includes(currentAdvisorSubtab) ? currentAdvisorSubtab : 'decision';
         const histList = Array.isArray(state.decisionHistory) ? state.decisionHistory : [];
+        const anomalyMonthKey = getMonthKey(selectedYear, selectedMonth);
+        const anomalyFixedIds = (state.categories || [])
+          .filter(c => c && c.type === 'expense' && (/^(exp-kira|exp-fatura|exp-taksit|biz-kira|biz-rent|biz-fatura|biz-util|biz-vergi)$/i.test(String(c.id || '')) || /kira|fatura|abonelik|taksit|vergi|aidat/i.test(String(c.name || ''))))
+          .map(c => c.id);
+        const spendingAnomalies = (typeof VardenkInsights !== 'undefined' && VardenkInsights && typeof VardenkInsights.detectSpendingAnomalies === 'function')
+          ? VardenkInsights.detectSpendingAnomalies({ transactions: getProfileTransactions(), monthKey: anomalyMonthKey, excludeCategoryIds: anomalyFixedIds })
+          : [];
 
         container.innerHTML = `
           <!-- SADE ÜST BAR: 3 SEKMELİ KONTROL + KOMPAKT HIZLI TEST -->
@@ -29231,6 +29434,26 @@ function analyzeSubscriptionChanges(options = {}) {
               </div>
             </div>
 
+            ${spendingAnomalies.length ? `
+              <div id="spendingAnomalyStrip" class="p-4 rounded-2xl border border-amber-500/35 bg-amber-500/[0.07] space-y-2.5 fade-in" role="status" aria-live="polite">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs font-bold">${escapeHtml(MONTHS_TR[selectedMonth])} ${escapeHtml(String(selectedYear))} · normalin üzerinde harcama</div>
+                  <button type="button" data-anomaly-show-tx="expense" class="px-3 min-h-[36px] rounded-xl surface-elevated border border-subtle hover:border-[var(--accent)] text-xs font-semibold text-accent transition">İşlemleri Gör →</button>
+                </div>
+                <div class="space-y-1.5">
+                  ${spendingAnomalies.map(a => {
+                    const cat = getCategory(a.categoryId);
+                    return `
+                      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="min-w-0 flex-1"><strong>${escapeHtml(cat.name || a.categoryId)}</strong> <span class="text-muted">· son ${a.baselineMonths} ay ort. ${formatMoneyPlain(a.baselineAmount)}</span></span>
+                        <span class="font-bold tabular-nums shrink-0">${formatMoneyPlain(a.currentAmount)} <span class="text-amber-700 dark:text-amber-300">(+%${a.ratioPct})</span></span>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div class="p-6 rounded-3xl glass-card flex flex-col items-center justify-center text-center">
                 <div class="text-xs font-bold uppercase tracking-wider text-muted">Finansal Sağlık Puanın</div>
@@ -29398,6 +29621,15 @@ function analyzeSubscriptionChanges(options = {}) {
         updateInflation();
 
         // Sade 3 Sekmeli Alım Kontrolü Geçişi (DOM panelleri korunur)
+        container.querySelectorAll('[data-anomaly-show-tx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            txFilters.type = btn.dataset.anomalyShowTx || 'expense';
+            txFilters.scope = 'month';
+            txFilters.viewMode = 'list';
+            currentView = 'transactions';
+            renderApp();
+          });
+        });
         container.querySelectorAll('#advisorSubTabs [data-advisor-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
             const tab = btn.dataset.advisorTab;
