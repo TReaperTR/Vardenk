@@ -5,6 +5,15 @@
 
 ---
 
+## Yıllık Karşılaştırma güncellemesi — 16 Aralık 2026
+
+- **Geçen yılla aynı dönem karşılaştırması:** Planlama > Yıllık ekranında, seçili yılın geçen yıla ait verisi varsa yıllık KPI kartlarının altında kompakt `#yearlyComparisonCard` görünür. Seçili yıl geçmiş bir yılsa 12 ayın tamamı, içinde bulunulan yılsa seçili ayın sonuna kadar olan aylar (gelecekteki aylar hariç) iki yılda aynı dönem için karşılaştırılır. Gelir, Gider ve Net kartlarında bu yıl / geçen yıl / fark (TL ve %) ile tasarruf oranı farkı (puan) gösterilir; ayrıca en çok artan ve en çok azalan gider kategorisi tek satırda yazar. Geçen yıl verisi yoksa kart hiç çizilmez.
+- **Saf hesaplama fonksiyonu:** Yıllık aynı dönem karşılaştırması, bağımsız yardımcı modüldeki (`src/core/vardenk-insights.mjs` içindeki `VardenkInsights`) yeni saf `compareYearlyTotals` fonksiyonuyla hesaplanır.
+- **Anomali şeridi iyileştirmeleri:** Sağlık anomali şeridindeki "İşlemleri Gör" bağlantısı eski kategori, marka, yöntem, arama ve görünmemiş filtrelerini sıfırlayıp yalnızca o ayın giderlerini gösterir. Sabit gider listesi çekirdek varsayılanlarıyla birleştirilir ve Türkçe büyük İ (ör. KİRA) doğru tanınır; anomali motoru tek bozuk işlemde tüm uyarıyı kaybetmez.
+- **Yeni test ve sürüm:** Test #55 sıkılaştırıldı ve yıllık karşılaştırma için Test #56 eklendi; mevcut 55 kontrol korunup toplam 56/56 kontrole çıkılıyor (Test #56). Sürüm numarası 8.0.0 olarak aynı kalıyor.
+
+---
+
 ## Akıllı Uyarılar güncellemesi — 16 Aralık 2026
 
 - **Normalin üzerinde harcama uyarısı:** Alım Kontrolü > Sağlık & Öneriler ekranında yalnızca gerçek bir sapma varsa kompakt bir uyarı şeridi görünüyor. Seçili ayın ilk günleri (bu aysa bugüne kadar, geçmiş aysa tüm ay) önceki 3 ayın aynı gün aralığıyla kategori bazında karşılaştırılıyor; kira, fatura, taksit gibi sabit giderler hesaba katılmıyor. Kategoride en az 2 dolu taban ay varsa bu ayların ortalaması (medyan) alınıyor; bu ayın tutarı ortalamanın 1,6 katından fazla ve en az 1.000 TL üstündeyse en fazla 2 satır halinde kategori adı, bu ay tutarı, son aylar ortalaması ve +% oranı gösteriliyor. "İşlemleri Gör" bağlantısı ilgili işlemlere götürüyor; sapma yoksa hiçbir şey çizilmiyor.

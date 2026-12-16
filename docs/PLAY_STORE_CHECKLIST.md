@@ -57,7 +57,10 @@ Google Play Console yeni uygulamalarda `.apk` değil `src/full` kaynak seti
     `#v8ShopActionBar`/`#v8ActiveGoalDashCard`/`#v8ProfileBadgeBtn`/
     `#txFastQuickChips`/`#txFastMethodStrip`/`#txFastSplitStrip`,
     `v8.0.0` sonrası Akıllı Uyarılar güncellemesi `#spendingAnomalyStrip` harcama
-    anomalisi uyarısı ve Sade Mod `#v8SimpleInvestExtrasDisclosure` "Piyasa
+    anomalisi uyarısı (filtre sıfırlama + sabit gider birleştirme + Türkçe büyük İ +
+    bozuk işlem dayanıklılığı), Yıllık Karşılaştırma güncellemesi
+    `#yearlyComparisonCard` geçen yılla aynı dönem karşılaştırması
+    (`compareYearlyTotals`) ve Sade Mod `#v8SimpleInvestExtrasDisclosure` "Piyasa
     ayrıntıları" başlığı), `v7.0.0`
     "Tek Bakışta Sade Finans" (4+1 `#mobileBottomNav`, `#v7CardCarousel`/
     `#v7CardCarouselDots`, `#v7BudgetRingsRail`, `#v7MiniMarketsRow`,
@@ -87,7 +90,7 @@ Google Play Console yeni uygulamalarda `.apk` değil `src/full` kaynak seti
 
 Yayın paketini almadan önce sırasıyla çalıştırın:
 
-1. Kalite, JUnit (`22/22`), izole UI (`32/32`, `warningsCount=0`), web portalı ve geniş Electron 45 E2E doğrulamalarını geçin (`55/55` + JUnit `22/22` + E2E):
+1. Kalite, JUnit (`22/22`), izole UI (`32/32`, `warningsCount=0`), web portalı ve geniş Electron 45 E2E doğrulamalarını geçin (`56/56` + JUnit `22/22` + E2E):
    ```bash
    npm run qa:verify
    npm run qa:ui-audit

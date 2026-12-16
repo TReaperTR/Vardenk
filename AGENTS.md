@@ -328,7 +328,7 @@ npm run android:apk:release
 
 Tüm ayrıntılı bileşen ve dosya haritası `docs/TECH_STACK_AND_ARCHITECTURE.md`,
 `docs/PUBLIC_LAUNCH_ARCHITECTURE.md` ve `docs/WINDOWS_SECURITY_AND_SIGNING.md`
-içindedir. Aktif sürüm `v8.0.0` (`versionCode 27`, QA `55/55` + `qa:ui-audit`
+içindedir. Aktif sürüm `v8.0.0` (`versionCode 27`, QA `56/56` + `qa:ui-audit`
 `32/32` `warningsCount=0` + geniş Electron 45 `qa:e2e` + `22/22` Android JUnit;
 Tarayıcı Destek Politikası: Electron 45 Chromium `>= 136`, Android WebView
 `>= 120`, Baseline Widely Available + sıfır-CDN yedeğiyle Newly Available):
@@ -339,7 +339,10 @@ ana arayüz `kisisel_muhasebe.html` + `src/core/vardenk-{intl,store,xlsx,persona
 + `AbortController` `createViewScope()`, saf ECMA-376 `.xlsx` `VardenkXlsx`,
 `VardenkInsights` (16 Aralık 2026: tekrarlayan harcama grupları + abonelik zam uyarıları +
 `detectSpendingAnomalies` harcama anomalisi uyarısı — `#spendingAnomalyStrip`, yalnız gerçek
-sapmada; Sade Mod'da `#v8SimpleDetailsDisclosure` kapalı "Ayrıntılar" başlığı, Birikim >
+sapmada, "İşlemleri Gör" filtre sıfırlama + sabit gider birleştirme + Türkçe büyük İ + bozuk
+işlem dayanıklılığı; `compareYearlyTotals` geçen yılla aynı dönem yıllık karşılaştırması —
+Planlama > Yıllık `#yearlyComparisonCard`, geçen yıl verisi yoksa çizilmez; Sade Mod'da
+`#v8SimpleDetailsDisclosure` kapalı "Ayrıntılar" başlığı, Birikim >
 Varlıklarım'da `#v8SimpleInvestExtrasDisclosure` kapalı "Piyasa ayrıntıları" başlığı ve
 Markalar & Abonelikler ekranında `#subPriceAlertStrip`),
 `VardenkPersonas` 6 uyarlanabilir Türkçe mod `personal|business|family|retiree|student|teen`

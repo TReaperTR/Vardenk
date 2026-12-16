@@ -9465,10 +9465,10 @@ async function main() {
       transactions: [...medData, mkTx('kk1', 'Kira', 5000, `${m1}-05`, 'exp-kira'), mkTx('kk2', 'Kira', 5000, `${m2}-05`, 'exp-kira'), mkTx('kk3', 'Kira', 20000, `${m0}-05`, 'exp-kira')],
       monthKey: m0, asOfDay: 10, excludeCategoryIds: ['']
     });
-    assert.ok(emptyExcluded.some(a => a.categoryId === 'exp-kira') || emptyExcluded.length === 1,
-      'Non-empty excludeCategoryIds list prevents default exclusions (documented contract)');
+    assert.deepEqual(emptyExcluded.map(a => a.categoryId).sort(), ['exp-kira', 'kitap'],
+      'Non-empty excludeCategoryIds list replaces default exclusions; the UI must therefore merge its fixed ids with defaults');
 
-    // A3) Threshold boundaries: exactly 1.6x is not an anomaly; 1.6001x with >= minAmount is
+    // A3) Threshold boundaries: exactly 1.6x is not an anomaly; above 1.6x with >= minAmount is
     const mkBoundary = curAmt => [
       mkTx('tb1', 'Sinir', 1000, `${m1}-05`, 'sinir'),
       mkTx('tb2', 'Sinir', 1000, `${m2}-05`, 'sinir'),
@@ -9477,12 +9477,33 @@ async function main() {
     assert.deepEqual(insights.detectSpendingAnomalies({ transactions: mkBoundary(1600), monthKey: m0, asOfDay: 10, minAmount: 0 }), [],
       'Exactly 1.6x must not be flagged as above normal');
     const justOver = insights.detectSpendingAnomalies({ transactions: mkBoundary(1601), monthKey: m0, asOfDay: 10 });
-    assert.equal(justOver.length, 0, '1.6001x with only 601 TL diff is below the default 1000 TL floor');
+    assert.equal(justOver.length, 0, '1.601x with only 601 TL diff is below the default 1000 TL floor');
     const justOverLowFloor = insights.detectSpendingAnomalies({ transactions: mkBoundary(1601), monthKey: m0, asOfDay: 10, minAmount: 0 });
-    assert.equal(justOverLowFloor.length, 1, '1.6001x must flag when minAmount=0');
+    assert.equal(justOverLowFloor.length, 1, '1.601x must flag when minAmount=0');
     const exactFloor = insights.detectSpendingAnomalies({ transactions: mkBoundary(2000), monthKey: m0, asOfDay: 10 });
     assert.equal(exactFloor.length, 1, 'Exactly +1000 TL over a 1000 TL median must flag (minAmount is inclusive)');
     assert.equal(exactFloor[0].diff, 1000);
+    assert.deepEqual(insights.detectSpendingAnomalies({ transactions: mkBoundary(1999.99), monthKey: m0, asOfDay: 10 }), [],
+      'A +999.99 TL diff (0.01 below minAmount) must not flag');
+    assert.equal(insights.detectSpendingAnomalies({ transactions: mkBoundary(2000.01), monthKey: m0, asOfDay: 10 }).length, 1,
+      'A +1000.01 TL diff must flag');
+    const dayEdge = insights.detectSpendingAnomalies({
+      transactions: [
+        mkTx('de1', 'Kenar', 1000, `${m1}-01`, 'kenar'),
+        mkTx('de2', 'Kenar', 1000, `${m2}-01`, 'kenar'),
+        mkTx('de3', 'Kenar', 5000, `${m0}-01`, 'kenar'),
+        mkTx('de4', 'Kenar', 5000, `${m0}-02`, 'kenar')
+      ],
+      monthKey: m0, asOfDay: 1
+    });
+    assert.equal(dayEdge.length, 1);
+    assert.equal(dayEdge[0].currentAmount, 5000, 'asOfDay=1 must include day 1 and exclude day 2');
+    assert.equal(dayEdge[0].referenceDay, 1);
+    assert.deepEqual(insights.detectSpendingAnomalies({ transactions: medData, monthKey: m0, asOfDay: 10, lookbackMonths: 1 }), [],
+      'lookbackMonths=1 leaves a single baseline month, so it must not flag');
+    const twoMonthLookback = insights.detectSpendingAnomalies({ transactions: medData, monthKey: m0, asOfDay: 10, lookbackMonths: 2 });
+    assert.equal(twoMonthLookback.length, 1);
+    assert.equal(twoMonthLookback[0].baselineMonths, 2, 'lookbackMonths=2 must use exactly the two most recent baseline months');
 
     // A4) Past month compares full month; future month and malformed input return []
     const pastRes = insights.detectSpendingAnomalies({
@@ -9622,6 +9643,212 @@ async function main() {
     assert.ok(Array.isArray(perfRes) && perfMs < 300, `10k anomaly scan must finish under 300ms, got ${perfMs.toFixed(1)}ms`);
 
     return 'Harcama Anomalisi (#spendingAnomalyStrip: ayni gun araligi, medyan, sabit giderler haric, 1.6x/1.000 TL, en fazla 2, XSS guvenli, Islemleri Gor) + Sade Mod Birikim (#v8SimpleInvestExtrasDisclosure) + 10k performans dogrulandi';
+  });
+
+  // 56. Test #56 - 16 Aralik 2026 Yillik Karsilastirma guncellemesi
+  await record('Yillik Karsilastirma guncellemesi - Gecen Yilla Ayni Donem & Anomali Iyilestirmeleri', async () => {
+    const insightsPath = path.join(ROOT_DIR, 'src', 'core', 'vardenk-insights.mjs');
+    const insights = await import(pathToFileURL(insightsPath).href);
+    assert.equal(typeof insights.compareYearlyTotals, 'function', 'VardenkInsights.compareYearlyTotals export missing');
+    const insightsSrc = fs.readFileSync(insightsPath, 'utf8');
+    assert.equal(findDisallowedEmojis(insightsSrc).length, 0, 'vardenk-insights.mjs must keep 0 emojis after yearly comparison');
+
+    const pad2 = n => String(n).padStart(2, '0');
+    const mkTx = (id, type, title, amount, date, extra = {}) => ({ id, type, title, amount, date, ...extra });
+    const Y = 2031, PY = 2030;
+    const cmpData = [
+      mkTx('c1', 'income', 'Maas', 100000, `${PY}-01-05`, { categoryId: 'inc-maas' }),
+      mkTx('c2', 'expense', 'Market', 30000, `${PY}-01-10`, { categoryId: 'exp-market' }),
+      mkTx('c3', 'expense', 'Kira', 20000, `${PY}-01-12`, { categoryId: 'exp-kira' }),
+      mkTx('c4', 'expense', 'Market', 40000, `${PY}-08-10`, { categoryId: 'exp-market' }),
+      mkTx('c5', 'income', 'Maas', 150000, `${Y}-01-05`, { categoryId: 'inc-maas' }),
+      mkTx('c6', 'expense', 'Market', 60000, `${Y}-01-10`, { categoryId: 'exp-market' }),
+      mkTx('c7', 'expense', 'Kira', 20000, `${Y}-01-12`, { categoryId: 'exp-kira' }),
+      mkTx('c8', 'expense', 'Market', 10000, `${Y}-08-10`, { categoryId: 'exp-market' }),
+      mkTx('c9', 'expense', 'Gecersiz', 99999, `${Y}-02-30`, { categoryId: 'exp-market' }),
+      mkTx('c10', 'expense', 'Sifir', 0, `${Y}-01-15`, { categoryId: 'exp-market' }),
+      { id: 'c11', type: 'expense', title: 'Bozuk', amount: NaN, date: `${Y}-01-15`, categoryId: 'exp-market' }
+    ];
+    const cmp = insights.compareYearlyTotals({ transactions: cmpData, year: Y, throughMonth: 1 });
+    assert.equal(cmp.year, Y);
+    assert.equal(cmp.previousYear, PY);
+    assert.equal(cmp.throughMonth, 1);
+    assert.equal(cmp.hasCurrentData, true);
+    assert.equal(cmp.hasPreviousData, true);
+    assert.deepEqual(cmp.current, { income: 150000, expense: 80000, net: 70000, savingsRate: 47, txCount: 3 });
+    assert.deepEqual(cmp.previous, { income: 100000, expense: 50000, net: 50000, savingsRate: 50, txCount: 3 });
+    assert.equal(cmp.delta.income, 50000);
+    assert.equal(cmp.delta.expense, 30000);
+    assert.equal(cmp.delta.net, 20000);
+    assert.equal(cmp.delta.savingsRate, -3);
+    assert.equal(cmp.delta.incomePct, 50);
+    assert.equal(cmp.delta.expensePct, 60);
+    assert.deepEqual(cmp.categories.map(c => c.categoryId), ['exp-market', 'exp-kira']);
+    assert.equal(cmp.categories[0].currentAmount, 60000);
+    assert.equal(cmp.categories[0].previousAmount, 30000);
+    assert.equal(cmp.categories[0].diff, 30000);
+    assert.equal(cmp.categories[0].changePct, 100);
+    assert.equal(cmp.categories[1].diff, 0);
+    assert.equal(cmp.categories[1].changePct, 0);
+    const cmpFull = insights.compareYearlyTotals({ transactions: cmpData, year: Y, throughMonth: 12 });
+    assert.equal(cmpFull.current.expense, 90000, 'throughMonth=12 must include August');
+    assert.equal(cmpFull.current.net, 60000);
+    assert.equal(cmpFull.previous.expense, 90000);
+    assert.equal(cmpFull.previous.net, 10000);
+    const onlyCur = insights.compareYearlyTotals({
+      transactions: [mkTx('oc1', 'income', 'Maas', 5000, `${Y}-02-01`), mkTx('oc2', 'expense', 'Market', 1000, `${Y}-02-02`, { categoryId: 'exp-market' })],
+      year: Y
+    });
+    assert.equal(onlyCur.hasPreviousData, false);
+    assert.equal(onlyCur.hasCurrentData, true);
+    assert.equal(onlyCur.delta.incomePct, null, 'incomePct must be null without previous income');
+    assert.equal(onlyCur.delta.expensePct, null, 'expensePct must be null without previous expense');
+    const negNet = insights.compareYearlyTotals({
+      transactions: [mkTx('nn1', 'income', 'Az', 1000, `${Y}-01-01`), mkTx('nn2', 'expense', 'Cok', 3000, `${Y}-01-02`, { categoryId: 'exp-market' })],
+      year: Y
+    });
+    assert.equal(negNet.current.net, -2000);
+    assert.equal(negNet.current.savingsRate, -200);
+    assert.deepEqual(insights.compareYearlyTotals(), {
+      year: new Date().getFullYear(), previousYear: new Date().getFullYear() - 1, throughMonth: 12,
+      hasCurrentData: false, hasPreviousData: false,
+      current: { income: 0, expense: 0, net: 0, savingsRate: 0, txCount: 0 },
+      previous: { income: 0, expense: 0, net: 0, savingsRate: 0, txCount: 0 },
+      delta: { income: 0, expense: 0, net: 0, savingsRate: 0, incomePct: null, expensePct: null },
+      categories: []
+    }, 'Empty compareYearlyTotals must return a safe zero summary');
+    const badYear = insights.compareYearlyTotals({ transactions: [mkTx('by1', 'expense', 'X', 100, '2040-03-01', { categoryId: 'exp-market' }), { type: 'expense', amount: 1e308, date: '2040-03-02' }], year: 'bozuk', throughMonth: 99 });
+    assert.equal(badYear.year, 2040, 'Invalid year must fall back to the latest valid transaction year');
+    assert.equal(badYear.throughMonth, 12, 'Invalid throughMonth must fall back to 12');
+    assert.equal(badYear.current.expense, 100, 'Overflow and malformed amounts must be ignored');
+    const perfTxs = [];
+    for (let i = 0; i < 10000; i++) {
+      const yy = i % 2 === 0 ? Y : PY;
+      perfTxs.push(mkTx(`py-${i}`, i % 5 === 0 ? 'income' : 'expense', 'Kalem', 10 + (i % 500), `${yy}-${pad2(1 + (i % 12))}-${pad2(1 + (i % 9))}`, { categoryId: `cat-${i % 20}` }));
+    }
+    const p0 = performance.now();
+    const perfCmp = insights.compareYearlyTotals({ transactions: perfTxs, year: Y, throughMonth: 12 });
+    const perfMs = performance.now() - p0;
+    assert.ok(perfCmp.categories.length > 0 && perfMs < 100, `10k yearly comparison must finish under 100ms, got ${perfMs.toFixed(1)}ms`);
+
+    // B) Live VM: Planning > Yearly comparison card
+    const now = new Date();
+    const cy = now.getFullYear(), py = cy - 1;
+    const mkBaseState = (transactions, categories) => ({
+      settings: { userName: 'Yillik Test', currency: 'TRY', focusMode: false, monthlyIncomeTarget: 50000, palette: 'obsidian', annualInflationPct: 38 },
+      activeProfileId: 'personal',
+      profiles: [{ id: 'personal', name: 'Kisisel', type: 'personal' }, { id: 'business', name: 'Isletme', type: 'business' }],
+      categories: categories || [
+        { id: 'exp-market', name: 'Market', type: 'expense', color: '#10B981', icon: 'cart', budget: 15000 },
+        { id: 'exp-kira', name: 'Kira', type: 'expense', color: '#818CF8', icon: 'home', budget: 8000 },
+        { id: 'inc-maas', name: 'Maas', type: 'income', color: '#10B981', icon: 'cash', budget: 0 }
+      ],
+      wallets: [{ id: 'w-bank', name: 'Ana Hesap', type: 'bank', bankId: 'garanti', balance: 50000, currency: 'TRY', profileId: 'personal' }],
+      cards: [], installments: [], investments: [], savingsGoals: [], subscriptions: [], recurringBills: [], personalDebts: [],
+      transactions, isSampleData: false, _updatedAt: Date.now()
+    });
+    const yearlyTxs = [
+      { id: 'yt1', type: 'income', title: 'Maas', amount: 100000, categoryId: 'inc-maas', date: `${py}-01-05`, method: 'Banka', profileId: 'personal' },
+      { id: 'yt2', type: 'expense', title: 'Market', amount: 30000, categoryId: 'exp-market', date: `${py}-01-10`, method: 'Kredi Karti', profileId: 'personal' },
+      { id: 'yt3', type: 'expense', title: 'Kira', amount: 20000, categoryId: 'exp-kira', date: `${py}-01-12`, method: 'Havale', profileId: 'personal' },
+      { id: 'yt4', type: 'income', title: 'Maas', amount: 150000, categoryId: 'inc-maas', date: `${cy}-01-05`, method: 'Banka', profileId: 'personal' },
+      { id: 'yt5', type: 'expense', title: 'Market', amount: 60000, categoryId: 'exp-market', date: `${cy}-01-10`, method: 'Kredi Karti', profileId: 'personal' },
+      { id: 'yt6', type: 'expense', title: 'Kira', amount: 20000, categoryId: 'exp-kira', date: `${cy}-01-12`, method: 'Havale', profileId: 'personal' }
+    ];
+    const liveRatesSeed = JSON.stringify({ updatedAt: Date.now(), rates: { USD: 41.2, EUR: 44.8, GBP: 52.1, GRAM: 3650, CEYREK: 5968 } });
+    const htmlSources = [['kisisel_muhasebe.html', html]];
+    if (fs.existsSync(WWW_INDEX_PATH)) htmlSources.push(['www/index.html', fs.readFileSync(WWW_INDEX_PATH, 'utf8')]);
+    for (const [label, sourceContent] of htmlSources) {
+      assert.ok(sourceContent.includes('yearlyComparisonCard') && sourceContent.includes('compareYearlyTotals'),
+        `${label}: missing yearly comparison markup or compareYearlyTotals`);
+      const env = createFakeBrowser(sourceContent, {
+        onLine: false, innerWidth: 390, innerHeight: 844,
+        initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(mkBaseState(yearlyTxs)) }
+      });
+      try {
+        const doc = env.document;
+        doc.querySelector('[data-view="planning"]').click();
+        doc.querySelector('[data-plan-tab="yearly"]').click();
+        const card = doc.getElementById('yearlyComparisonCard');
+        assert.ok(card, `${label}: #yearlyComparisonCard must render when previous year has data`);
+        const cardTxt = card.textContent || '';
+        for (const expected of [`${cy}`, `${py} ile karşılaştırma`, '150.000', '100.000', '80.000', '50.000', '70.000', '+%50', '+%60', 'Tasarruf oranı %47', 'geçen yıl %50', '-3 puan', 'En çok artan gider', 'Market', '+30.000']) {
+          assert.ok(cardTxt.includes(expected), `${label}: #yearlyComparisonCard missing "${expected}", got: ${cardTxt.slice(0, 500)}`);
+        }
+        assert.ok(doc.getElementById('yearlySavingsRateBadge'), `${label}: missing #yearlySavingsRateBadge`);
+        assert.ok(doc.getElementById('toggleYearlyTableBtn'), `${label}: yearly table toggle must remain after adding the comparison card`);
+      } finally {
+        env.cleanup();
+      }
+      const envNoPrev = createFakeBrowser(sourceContent, {
+        onLine: false, innerWidth: 390, innerHeight: 844,
+        initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(mkBaseState(yearlyTxs.filter(t => !t.date.startsWith(String(py))))) }
+      });
+      try {
+        envNoPrev.document.querySelector('[data-view="planning"]').click();
+        envNoPrev.document.querySelector('[data-plan-tab="yearly"]').click();
+        assert.ok(!envNoPrev.document.getElementById('yearlyComparisonCard'),
+          `${label}: yearly comparison card must stay hidden when previous year has no data`);
+      } finally {
+        envNoPrev.cleanup();
+      }
+    }
+
+    // C) Live VM: anomaly action resets stale tx filters; fixed categories are merged with defaults and Turkish İ is folded
+    {
+      const dayStr = String(Math.min(now.getDate(), 9)).padStart(2, '0');
+      const ym = off => { const d = new Date(now.getFullYear(), now.getMonth() + off, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
+      const a0 = ym(0), a1 = ym(-1), a2 = ym(-2), a3 = ym(-3);
+      const anomalyCats = [
+        { id: 'exp-market', name: 'Market', type: 'expense', color: '#10B981', icon: 'cart', budget: 15000 },
+        { id: 'ozel-sabit', name: 'KİRA', type: 'expense', color: '#818CF8', icon: 'home', budget: 8000 },
+        { id: 'exp-taksit', name: 'Taksitler', type: 'expense', color: '#FB923C', icon: 'credit-card', budget: 5000 },
+        { id: 'inc-maas', name: 'Maas', type: 'income', color: '#10B981', icon: 'cash', budget: 0 }
+      ];
+      const anomalyTxs = [
+        { id: 'ax0', type: 'income', title: 'Maas', amount: 50000, categoryId: 'inc-maas', date: `${a0}-01`, method: 'Banka', profileId: 'personal' },
+        mkTx('ax1', 'expense', 'Market', 3000, `${a1}-${dayStr}`, { categoryId: 'exp-market', method: 'Kredi Karti', profileId: 'personal' }),
+        mkTx('ax2', 'expense', 'Market', 4000, `${a2}-${dayStr}`, { categoryId: 'exp-market', method: 'Kredi Karti', profileId: 'personal' }),
+        mkTx('ax3', 'expense', 'Market', 3500, `${a3}-${dayStr}`, { categoryId: 'exp-market', method: 'Kredi Karti', profileId: 'personal' }),
+        mkTx('ax4', 'expense', 'Market', 9000, `${a0}-${dayStr}`, { categoryId: 'exp-market', method: 'Kredi Karti', profileId: 'personal' }),
+        mkTx('ak1', 'expense', 'KİRA', 5000, `${a1}-${dayStr}`, { categoryId: 'ozel-sabit', method: 'Havale', profileId: 'personal' }),
+        mkTx('ak2', 'expense', 'KİRA', 5000, `${a2}-${dayStr}`, { categoryId: 'ozel-sabit', method: 'Havale', profileId: 'personal' }),
+        mkTx('ak3', 'expense', 'KİRA', 5000, `${a3}-${dayStr}`, { categoryId: 'ozel-sabit', method: 'Havale', profileId: 'personal' }),
+        mkTx('ak4', 'expense', 'KİRA', 20000, `${a0}-${dayStr}`, { categoryId: 'ozel-sabit', method: 'Havale', profileId: 'personal' }),
+        mkTx('at1', 'expense', 'Taksit', 1000, `${a1}-${dayStr}`, { categoryId: 'exp-taksit', method: 'Kredi Karti', profileId: 'personal' }),
+        mkTx('at2', 'expense', 'Taksit', 1000, `${a2}-${dayStr}`, { categoryId: 'exp-taksit', method: 'Kredi Karti', profileId: 'personal' }),
+        mkTx('at3', 'expense', 'Taksit', 1000, `${a3}-${dayStr}`, { categoryId: 'exp-taksit', method: 'Kredi Karti', profileId: 'personal' }),
+        mkTx('at4', 'expense', 'Taksit', 15000, `${a0}-${dayStr}`, { categoryId: 'exp-taksit', method: 'Kredi Karti', profileId: 'personal' })
+      ];
+      const env = createFakeBrowser(html, {
+        onLine: false, innerWidth: 390, innerHeight: 844,
+        initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(mkBaseState(anomalyTxs, anomalyCats)) }
+      });
+      try {
+        const doc = env.document;
+        doc.querySelector('[data-view="transactions"]').click();
+        const catSel = doc.getElementById('filterCat');
+        assert.ok(catSel, 'anomaly reset: #filterCat missing in transactions view');
+        catSel.value = 'inc-maas';
+        catSel.dispatchEvent(new env.window.Event('change', { bubbles: true }));
+        doc.querySelector('[data-view="advisor"]').click();
+        doc.querySelector('#advisorSubTabs [data-advisor-tab="health"]').click();
+        const strip = doc.getElementById('spendingAnomalyStrip');
+        assert.ok(strip, 'anomaly reset: strip must render');
+        const stripTxt = strip.textContent || '';
+        assert.ok(stripTxt.includes('Market') && stripTxt.includes('+%157'), 'anomaly reset: Market anomaly missing');
+        assert.ok(!stripTxt.includes('KİRA') && !stripTxt.includes('Taksit'), 'anomaly reset: Turkish İ fixed category and default exp-taksit must be excluded');
+        strip.querySelector('[data-anomaly-show-tx="expense"]').click();
+        assert.equal(doc.getElementById('filterCat').value, 'all', 'anomaly reset: stale category filter must be cleared');
+        const listTxt = doc.querySelector('.bp-stmt-list')?.textContent || '';
+        assert.ok(listTxt.includes('Market'), 'anomaly reset: Market expenses must be visible after the jump (got: ' + listTxt.slice(0, 200) + ')');
+        assert.ok(!listTxt.includes('Maas'), 'anomaly reset: income rows must not appear in expense jump');
+      } finally {
+        env.cleanup();
+      }
+    }
+
+    return 'Yillik Karsilastirma (#yearlyComparisonCard ayni donem, compareYearlyTotals) + anomali Islemleri Gor filtre sifirlama + sabit kategori birlestirme/Turkce I + 10k performans dogrulandi';
   });
 
   console.log(`\n=== QA Summary: ${results.length - failures}/${results.length} passed ===`);

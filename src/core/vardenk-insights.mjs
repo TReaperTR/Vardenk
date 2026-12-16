@@ -570,39 +570,40 @@ export function detectSpendingAnomalies(options = {}) {
     const transactions = toArray(opts.transactions);
 
     for (let index = 0; index < transactions.length; index += 1) {
-      const tx = transactions[index];
-      if (!isRecord(tx) || tx.type !== 'expense') continue;
-      if (!isValidDate(tx.date)) continue;
-      const amount = parsePositiveAmount(tx.amount);
-      if (!(amount > 0)) continue;
-
-      const txMonth = tx.date.slice(0, 7);
-      const isTargetMonth = txMonth === opts.monthKey;
-      const isBaselineMonth = !isTargetMonth && baselineCutoffs.has(txMonth);
-      if (!isTargetMonth && !isBaselineMonth) continue;
-
-      const day = Number(tx.date.slice(8, 10));
-      if (!Number.isFinite(day)) continue;
-
-      let categoryId = 'other';
+      // Tek bir bozuk işlem (fırlatan getter, eksik alan) diğer geçerli anomalileri düşürmez.
       try {
-        categoryId = String(tx.categoryId || 'other');
+        const tx = transactions[index];
+        if (!isRecord(tx) || tx.type !== 'expense') continue;
+        const date = tx.date;
+        if (!isValidDate(date)) continue;
+        const amount = parsePositiveAmount(tx.amount);
+        if (!(amount > 0)) continue;
+
+        const txMonth = date.slice(0, 7);
+        const isTargetMonth = txMonth === opts.monthKey;
+        const isBaselineMonth = !isTargetMonth && baselineCutoffs.has(txMonth);
+        if (!isTargetMonth && !isBaselineMonth) continue;
+
+        const day = Number(date.slice(8, 10));
+        if (!Number.isFinite(day)) continue;
+
+        const categoryId = String(tx.categoryId ?? '').trim() || 'other';
+        if (excluded.has(categoryId)) continue;
+
+        if (isTargetMonth) {
+          if (day > referenceDay) continue;
+          currentTotals.set(categoryId, (currentTotals.get(categoryId) || 0) + amount);
+        } else {
+          if (day > baselineCutoffs.get(txMonth)) continue;
+          let byMonth = baselineTotals.get(categoryId);
+          if (!byMonth) {
+            byMonth = new Map();
+            baselineTotals.set(categoryId, byMonth);
+          }
+          byMonth.set(txMonth, (byMonth.get(txMonth) || 0) + amount);
+        }
       } catch (_) {
         continue;
-      }
-      if (excluded.has(categoryId)) continue;
-
-      if (isTargetMonth) {
-        if (day > referenceDay) continue;
-        currentTotals.set(categoryId, (currentTotals.get(categoryId) || 0) + amount);
-      } else {
-        if (day > baselineCutoffs.get(txMonth)) continue;
-        let byMonth = baselineTotals.get(categoryId);
-        if (!byMonth) {
-          byMonth = new Map();
-          baselineTotals.set(categoryId, byMonth);
-        }
-        byMonth.set(txMonth, (byMonth.get(txMonth) || 0) + amount);
       }
     }
 
@@ -647,5 +648,216 @@ export function detectSpendingAnomalies(options = {}) {
     return anomalies.slice(0, limit);
   } catch (_) {
     return [];
+  }
+}
+
+function buildYearlyBucket(income, expense, txCount) {
+  const safeIncome = round2(income);
+  const safeExpense = round2(expense);
+  const net = round2(safeIncome - safeExpense);
+  return {
+    income: safeIncome,
+    expense: safeExpense,
+    net,
+    savingsRate: safeIncome > 0 ? Math.round((net / safeIncome) * 100) : 0,
+    txCount
+  };
+}
+
+function buildEmptyYearlyResult(year, throughMonth) {
+  const current = buildYearlyBucket(0, 0, 0);
+  const previous = buildYearlyBucket(0, 0, 0);
+  return {
+    year,
+    previousYear: year - 1,
+    throughMonth,
+    hasCurrentData: false,
+    hasPreviousData: false,
+    current,
+    previous,
+    delta: {
+      income: 0,
+      expense: 0,
+      net: 0,
+      savingsRate: 0,
+      incomePct: null,
+      expensePct: null
+    },
+    categories: []
+  };
+}
+
+export function compareYearlyTotals(options = {}) {
+  try {
+    const opts = isRecord(options) ? options : {};
+
+    let rawThroughMonth;
+    try {
+      rawThroughMonth = opts.throughMonth;
+    } catch (_) {
+      rawThroughMonth = undefined;
+    }
+    let throughMonth = 12;
+    try {
+      const parsedThrough = Number(rawThroughMonth);
+      if (Number.isInteger(parsedThrough) && parsedThrough >= 1 && parsedThrough <= 12) {
+        throughMonth = parsedThrough;
+      }
+    } catch (_) {
+      throughMonth = 12;
+    }
+
+    let requestedYear;
+    try {
+      requestedYear = opts.year;
+    } catch (_) {
+      requestedYear = undefined;
+    }
+    const explicitYear = Number.isInteger(requestedYear) && requestedYear >= 0 && requestedYear <= 9999
+      ? requestedYear + 0
+      : null;
+
+    let rawTransactions;
+    try {
+      rawTransactions = opts.transactions;
+    } catch (_) {
+      rawTransactions = undefined;
+    }
+    const transactions = toArray(rawTransactions);
+
+    const records = [];
+    let maxValidYear = -1;
+    for (let index = 0; index < transactions.length; index += 1) {
+      try {
+        const tx = transactions[index];
+        if (!isRecord(tx)) continue;
+        const type = tx.type;
+        if (type !== 'income' && type !== 'expense') continue;
+        const date = tx.date;
+        if (!isValidDate(date)) continue;
+        const amount = parsePositiveAmount(tx.amount);
+        if (!(amount > 0)) continue;
+
+        let categoryId = '';
+        if (type === 'expense') {
+          const rawCategory = tx.categoryId;
+          categoryId = String(rawCategory ?? '').trim() || 'other';
+        }
+
+        const txYear = Number(date.slice(0, 4));
+        const txMonth = Number(date.slice(5, 7));
+        records.push({ type, year: txYear, month: txMonth, amount, categoryId });
+        if (txYear > maxValidYear) maxValidYear = txYear;
+      } catch (_) {
+        continue;
+      }
+    }
+
+    const fallbackYear = new Date().getFullYear();
+    const year = explicitYear !== null ? explicitYear : (maxValidYear >= 0 ? maxValidYear : fallbackYear);
+    const previousYear = year - 1;
+
+    let curIncome = 0;
+    let curExpense = 0;
+    let curTxCount = 0;
+    let prevIncome = 0;
+    let prevExpense = 0;
+    let prevTxCount = 0;
+    const currentCategoryTotals = new Map();
+    const previousCategoryTotals = new Map();
+
+    for (const rec of records) {
+      if (rec.month > throughMonth) continue;
+      const isCurrent = rec.year === year;
+      const isPrevious = !isCurrent && rec.year === previousYear;
+      if (!isCurrent && !isPrevious) continue;
+
+      if (isCurrent) {
+        curTxCount += 1;
+        if (rec.type === 'income') {
+          curIncome += rec.amount;
+        } else {
+          curExpense += rec.amount;
+          currentCategoryTotals.set(rec.categoryId, (currentCategoryTotals.get(rec.categoryId) || 0) + rec.amount);
+        }
+      } else {
+        prevTxCount += 1;
+        if (rec.type === 'income') {
+          prevIncome += rec.amount;
+        } else {
+          prevExpense += rec.amount;
+          previousCategoryTotals.set(rec.categoryId, (previousCategoryTotals.get(rec.categoryId) || 0) + rec.amount);
+        }
+      }
+    }
+
+    const current = buildYearlyBucket(curIncome, curExpense, curTxCount);
+    const previous = buildYearlyBucket(prevIncome, prevExpense, prevTxCount);
+
+    const categoryIds = new Set();
+    for (const categoryId of currentCategoryTotals.keys()) categoryIds.add(categoryId);
+    for (const categoryId of previousCategoryTotals.keys()) categoryIds.add(categoryId);
+
+    const categories = [];
+    for (const categoryId of categoryIds) {
+      const currentAmount = round2(currentCategoryTotals.get(categoryId) || 0);
+      const previousAmount = round2(previousCategoryTotals.get(categoryId) || 0);
+      if (currentAmount === 0 && previousAmount === 0) continue;
+      const diff = round2(currentAmount - previousAmount);
+      categories.push({
+        categoryId,
+        currentAmount,
+        previousAmount,
+        diff,
+        changePct: previousAmount > 0 ? Math.round((diff / previousAmount) * 100) : null
+      });
+    }
+
+    categories.sort((a, b) => {
+      const aAbsDiff = Math.abs(a.diff);
+      const bAbsDiff = Math.abs(b.diff);
+      if (bAbsDiff !== aAbsDiff) return bAbsDiff - aAbsDiff;
+      if (b.currentAmount !== a.currentAmount) return b.currentAmount - a.currentAmount;
+      return compareTr(a.categoryId, b.categoryId);
+    });
+
+    return {
+      year,
+      previousYear,
+      throughMonth,
+      hasCurrentData: current.txCount > 0,
+      hasPreviousData: previous.txCount > 0,
+      current,
+      previous,
+      delta: {
+        income: round2(current.income - previous.income),
+        expense: round2(current.expense - previous.expense),
+        net: round2(current.net - previous.net),
+        savingsRate: current.savingsRate - previous.savingsRate,
+        incomePct: previous.income > 0
+          ? Math.round(((current.income - previous.income) / previous.income) * 100)
+          : null,
+        expensePct: previous.expense > 0
+          ? Math.round(((current.expense - previous.expense) / previous.expense) * 100)
+          : null
+      },
+      categories
+    };
+  } catch (_) {
+    try {
+      return buildEmptyYearlyResult(new Date().getFullYear(), 12);
+    } catch (_) {
+      return {
+        year: 0,
+        previousYear: -1,
+        throughMonth: 12,
+        hasCurrentData: false,
+        hasPreviousData: false,
+        current: { income: 0, expense: 0, net: 0, savingsRate: 0, txCount: 0 },
+        previous: { income: 0, expense: 0, net: 0, savingsRate: 0, txCount: 0 },
+        delta: { income: 0, expense: 0, net: 0, savingsRate: 0, incomePct: null, expensePct: null },
+        categories: []
+      };
+    }
   }
 }
