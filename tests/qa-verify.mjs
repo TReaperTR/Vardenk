@@ -8844,7 +8844,547 @@ async function main() {
       }
     }
 
-    return `v8.0.0 Herkes İçin 2026 & Modern Çekirdek (4 ESM core modules, 8-sheet OOXML .xlsx PK\\x03\\x04, VardenkStore/VardenkIntl, 0 hardcoded 2026-11 dates, 6 persona flows, CSS @layer, 48px touch targets, WCAG AAA fontScale, Fastlane 27.txt & Android code 27/${junitCount} JUnit) verified`;
+    return `v8.0.0 Herkes İçin 2026 & Modern Çekirdek (5 ESM core modules, 8-sheet OOXML .xlsx PK\\x03\\x04, VardenkStore/VardenkIntl, 0 hardcoded 2026-11 dates, 6 persona flows, CSS @layer, 48px touch targets, WCAG AAA fontScale, Fastlane 27.txt & Android code 27/${junitCount} JUnit) verified`;
+  });
+
+  // 49. Test #54 - 16 Aralik 2026 Sadelik guncellemesi (Sade Mod Ayrintilari + Akilli Zam Uyarisi)
+  await record('Sadelik guncellemesi - Sade Mod Ayrintilari & Akilli Zam Uyarisi (VardenkInsights)', async () => {
+    const insightsPath = path.join(ROOT_DIR, 'src', 'core', 'vardenk-insights.mjs');
+    assert.ok(fs.existsSync(insightsPath), 'Missing src/core/vardenk-insights.mjs');
+    const insightsSrc = fs.readFileSync(insightsPath, 'utf8');
+    assert.equal(findDisallowedEmojis(insightsSrc).length, 0, 'vardenk-insights.mjs must contain 0 Unicode emojis');
+    assert.ok(!/^\s*import\s+/m.test(insightsSrc), 'vardenk-insights.mjs must be standalone (zero imports)');
+    assert.ok(!/^\s*export\s+default\b/m.test(insightsSrc), 'vardenk-insights.mjs must use named exports only');
+    assert.ok(!/<\/script>/i.test(insightsSrc), 'vardenk-insights.mjs must not contain a raw closing script tag');
+    const insights = await import(pathToFileURL(insightsPath).href);
+    assert.equal(typeof insights.groupRecurringExpenses, 'function', 'Missing groupRecurringExpenses export');
+    assert.equal(typeof insights.analyzeSubscriptionChanges, 'function', 'Missing analyzeSubscriptionChanges export');
+
+    // A) Pure module: recurring candidates + price rise detection
+    const mkTx = (id, type, title, amount, date, extra = {}) => ({ id, type, title, amount, date, ...extra });
+    const resolveM = t => {
+      const s = String(t.title || '').toLocaleLowerCase('tr-TR');
+      if (s.includes('netflix')) return { id: 'netflix', name: 'Netflix' };
+      if (s.includes('aidat')) return { id: 'aidat', name: 'Site Aidati' };
+      return null;
+    };
+    const recurringSeed = [
+      mkTx('r1', 'expense', 'Netflix', 100, '2026-09-05'),
+      mkTx('r2', 'expense', 'Netflix', 100, '2026-10-05'),
+      mkTx('r3', 'expense', 'Netflix', 150, '2026-11-05'),
+      mkTx('r4', 'expense', 'Site Aidati 2026', 400, '2026-09-10'),
+      mkTx('r5', 'expense', 'Site Aidati 2027', 400, '2026-10-10'),
+      mkTx('r6', 'expense', 'Kahve', 80, '2026-10-01'),
+      mkTx('r7', 'expense', 'Netflix', 0, '2026-11-06'),
+      mkTx('r8', 'income', 'Netflix', 999, '2026-11-07'),
+      { id: 'r9', type: 'expense', title: 'Netflix', amount: 70, date: 'bozuk-tarih' }
+    ];
+    const rec = insights.groupRecurringExpenses({ transactions: recurringSeed, resolveMerchant: resolveM });
+    assert.equal(rec.length, 2, `groupRecurringExpenses must return 2 candidates, got ${rec.length}`);
+    assert.equal(rec[0].key, 'm:netflix');
+    assert.equal(rec[0].title, 'Netflix');
+    assert.equal(rec[0].monthCount, 3);
+    assert.equal(rec[0].avgAmount, 116.67);
+    assert.equal(rec[0].firstAmount, 100);
+    assert.equal(rec[0].latestAmount, 150);
+    assert.equal(rec[0].recommendedAmount, 150);
+    assert.equal(rec[0].changePct, 50);
+    assert.equal(rec[0].priceRose, true);
+    assert.equal(rec[0].yearly, 1800);
+    assert.equal(rec[0].dueDay, 5);
+    assert.equal(rec[1].key, 'm:aidat');
+    assert.equal(rec[1].priceRose, false);
+    assert.equal(rec[1].changePct, 0);
+    assert.equal(rec[1].recommendedAmount, 400);
+    const exactRec = insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('e1', 'expense', 'Tam Zam', 100, '2026-09-04'),
+        mkTx('e2', 'expense', 'Tam Zam', 103, '2026-10-04')
+      ]
+    });
+    assert.equal(exactRec.length, 1);
+    assert.equal(exactRec[0].priceRose, true, 'Exact +3% must count as a price rise');
+    assert.equal(exactRec[0].changePct, 3);
+    assert.equal(exactRec[0].recommendedAmount, 103);
+    assert.equal(exactRec[0].yearly, 1236);
+    const underRec = insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('u1', 'expense', 'Sinir Alti', 100, '2026-09-04'),
+        mkTx('u2', 'expense', 'Sinir Alti', 102.99, '2026-10-04')
+      ]
+    });
+    assert.equal(underRec[0].priceRose, false, '+2.99% must not count as a price rise');
+    assert.deepEqual(insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('n1', 'expense', '   ', 50, '2026-09-01'),
+        mkTx('n2', 'expense', '', 50, '2026-10-01')
+      ]
+    }), [], 'Untitled non-merchant expenses must not become a fake recurring candidate');
+    assert.deepEqual(
+      insights.groupRecurringExpenses({ transactions: recurringSeed, subscriptions: [{ title: 'NETFLIX' }], resolveMerchant: resolveM }).map(x => x.key),
+      ['m:aidat'],
+      'Tracked subscriptions must hide matching recurring candidates'
+    );
+    assert.deepEqual(
+      insights.groupRecurringExpenses({ transactions: recurringSeed, bills: [{ merchantId: 'aidat' }], resolveMerchant: resolveM }).map(x => x.key),
+      ['m:netflix'],
+      'Tracked bills must hide matching recurring candidates'
+    );
+    assert.deepEqual(
+      insights.groupRecurringExpenses({ transactions: recurringSeed, dismissed: ['m:netflix'], resolveMerchant: resolveM }).map(x => x.key),
+      ['m:aidat'],
+      'Dismissed recurring keys must be hidden'
+    );
+    assert.equal(
+      insights.groupRecurringExpenses({
+        transactions: [mkTx('d1', 'expense', 'Işık', 50, '2026-09-01'), mkTx('d2', 'expense', 'Işık', 50, '2026-10-01')],
+        dismissed: ['t:ışık']
+      }).length,
+      0,
+      'Legacy dismissed title keys must stay hidden despite tr-TR I/ı folding'
+    );
+    assert.deepEqual(insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('inv1', 'expense', 'Gecersiz', 100, '2026-13-01'),
+        mkTx('inv2', 'expense', 'Gecersiz', 120, '2026-02-30'),
+        mkTx('inv3', 'expense', 'Gecersiz', 130, '2026-10-01')
+      ]
+    }), [], 'Impossible calendar dates must be ignored');
+    assert.deepEqual(insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('huge1', 'expense', 'Dev Tutar', 1e308, '2026-09-01'),
+        mkTx('huge2', 'expense', 'Dev Tutar', 1e308, '2026-10-01')
+      ]
+    }), [], 'Overflow-risk extreme amounts must be ignored safely');
+    assert.equal(insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('kn1', 'expense', 'Netflix 2026', 100, '2026-09-01'),
+        mkTx('kn2', 'expense', 'Netflix 2027', 100, '2026-10-01')
+      ]
+    }).length, 1, 'Digit-suffixed titles must fold into one recurring candidate');
+    assert.deepEqual(insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('kn3', 'expense', 'Netflix 2026', 100, '2026-09-01'),
+        mkTx('kn4', 'expense', 'Netflix 2027', 100, '2026-10-01')
+      ],
+      subscriptions: [{ title: 'Netflix 2027' }]
+    }), [], 'Tracked title with digits must hide the digit-folded recurring candidate');
+    assert.equal(insights.groupRecurringExpenses({ transactions: recurringSeed, resolveMerchant: resolveM, maxItems: 1 }).length, 1);
+    assert.equal(insights.groupRecurringExpenses({ transactions: recurringSeed, resolveMerchant: resolveM, maxItems: 0 }).length, 0);
+    assert.deepEqual(insights.groupRecurringExpenses(), [], 'Empty input must return []');
+    assert.deepEqual(
+      insights.groupRecurringExpenses({ transactions: [null, {}, { type: 'expense', amount: NaN, date: '2026-01-01' }] }),
+      [],
+      'Malformed transactions must not throw'
+    );
+
+    // B) Pure module: subscription price-hike alerts
+    const subsSeed = [
+      { id: 'sub-1', title: 'Netflix', merchantId: 'netflix', amount: 200, active: true },
+      { id: 'sub-2', title: 'Spotify', amount: 60, active: true },
+      { id: 'sub-3', title: 'Dergi', amount: 100, active: false },
+      { id: 'sub-4', title: 'Indirimli', amount: 200, active: true },
+      { id: 'sub-5', title: 'Bulut', amount: 100, active: true },
+      { id: 'sub-6', title: '', merchantId: 'ozel', amount: 50, active: true },
+      { id: 'sub-7', title: 'Tek Ay', amount: 30, active: true }
+    ];
+    const subTxSeed = [
+      mkTx('s1', 'expense', 'Netflix', 200, '2026-09-12', { subId: 'sub-1' }),
+      mkTx('s2', 'expense', 'Netflix', 250, '2026-10-12', { subId: 'sub-1' }),
+      mkTx('s3', 'expense', 'Spotify', 60, '2026-09-03'),
+      mkTx('s4', 'expense', 'spotify', 80, '2026-10-03'),
+      mkTx('s5', 'expense', 'Dergi', 100, '2026-09-04', { subId: 'sub-3' }),
+      mkTx('s6', 'expense', 'Dergi', 200, '2026-10-04', { subId: 'sub-3' }),
+      mkTx('s7', 'expense', 'Indirimli', 200, '2026-09-05', { subId: 'sub-4' }),
+      mkTx('s8', 'expense', 'Indirimli', 150, '2026-10-05', { subId: 'sub-4' }),
+      mkTx('s9', 'expense', 'Bulut', 100, '2026-09-01', { subId: 'sub-5' }),
+      mkTx('s10', 'expense', 'Bulut', 120, '2026-09-28', { subId: 'sub-5' }),
+      mkTx('s11', 'expense', 'Bulut', 150, '2026-10-02', { subId: 'sub-5' }),
+      mkTx('s12', 'expense', 'Ozel Fatura', 50, '2026-09-06', { merchantId: 'ozel' }),
+      mkTx('s13', 'expense', 'Ozel Fatura', 70, '2026-10-06', { merchantId: 'ozel' }),
+      mkTx('s14', 'expense', 'Tek Ay', 30, '2026-10-07', { subId: 'sub-7' })
+    ];
+    const alerts = insights.analyzeSubscriptionChanges({ subscriptions: subsSeed, transactions: subTxSeed });
+    assert.deepEqual(alerts.map(a => a.subscriptionId), ['sub-6', 'sub-2', 'sub-1', 'sub-5'],
+      `Unexpected subscription alert order: ${JSON.stringify(alerts)}`);
+    const nfAlert = alerts.find(a => a.subscriptionId === 'sub-1');
+    assert.equal(nfAlert.previousAmount, 200);
+    assert.equal(nfAlert.latestAmount, 250);
+    assert.equal(nfAlert.changePct, 25);
+    assert.equal(nfAlert.monthlyDiff, 50);
+    assert.equal(nfAlert.yearlyDiff, 600);
+    assert.equal(nfAlert.previousMonth, '2026-09');
+    assert.equal(nfAlert.latestMonth, '2026-10');
+    assert.equal(nfAlert.monthCount, 2);
+    assert.equal(nfAlert.lastDate, '2026-10-12');
+    const bulutAlert = alerts.find(a => a.subscriptionId === 'sub-5');
+    assert.equal(bulutAlert.previousAmount, 120, 'Same-month earlier payment must not be used');
+    assert.equal(bulutAlert.latestAmount, 150);
+    assert.equal(bulutAlert.yearlyDiff, 360);
+    assert.ok(!alerts.some(a => a.subscriptionId === 'sub-3'), 'Inactive subscription must not alert');
+    assert.ok(!alerts.some(a => a.subscriptionId === 'sub-4'), 'Price drop must not alert');
+    assert.ok(!alerts.some(a => a.subscriptionId === 'sub-7'), 'Single-month subscription must not alert');
+    const alertsHigh = insights.analyzeSubscriptionChanges({ subscriptions: subsSeed, transactions: subTxSeed, minChangePct: 30 });
+    assert.deepEqual(alertsHigh.map(a => a.subscriptionId), ['sub-6', 'sub-2'], 'minChangePct=30 must filter 25% alerts');
+    const subsAck = subsSeed.map(s => s.id === 'sub-1' ? { ...s, amount: 250 } : s);
+    assert.ok(!insights.analyzeSubscriptionChanges({ subscriptions: subsAck, transactions: subTxSeed }).some(a => a.subscriptionId === 'sub-1'),
+      'Subscription already updated to latest amount must not alert');
+    const boundarySubs = [{ id: 'b1', title: 'Sinir Alti', amount: 100, active: true }, { id: 'b2', title: 'Sinir Tam', amount: 100, active: true }];
+    const boundaryTxs = [
+      mkTx('b1a', 'expense', 'Sinir Alti', 100, '2026-09-01'),
+      mkTx('b1b', 'expense', 'Sinir Alti', 102.9, '2026-10-01'),
+      mkTx('b2a', 'expense', 'Sinir Tam', 100, '2026-09-01'),
+      mkTx('b2b', 'expense', 'Sinir Tam', 103, '2026-10-01')
+    ];
+    assert.deepEqual(insights.analyzeSubscriptionChanges({ subscriptions: boundarySubs, transactions: boundaryTxs }).map(a => a.subscriptionId), ['b2'],
+      '3% boundary must alert while 2.9% must not');
+    assert.deepEqual(insights.analyzeSubscriptionChanges({ subscriptions: boundarySubs, transactions: boundaryTxs, minChangeAmount: 5 }), [],
+      'minChangeAmount=5 must suppress a 3 TL rise');
+    const exactPctSubs = [
+      { id: 'ep1', title: 'Kurus Bir', amount: 35, active: true },
+      { id: 'ep2', title: 'Kurus Iki', amount: 36, active: true },
+      { id: 'ep3', title: 'Kurus Uc', amount: 1000, active: true }
+    ];
+    const exactPctTxs = [
+      mkTx('ep1a', 'expense', 'Kurus Bir', 35, '2026-09-02'),
+      mkTx('ep1b', 'expense', 'Kurus Bir', 36.05, '2026-10-02'),
+      mkTx('ep2a', 'expense', 'Kurus Iki', 36, '2026-09-02'),
+      mkTx('ep2b', 'expense', 'Kurus Iki', 37.08, '2026-10-02'),
+      mkTx('ep3a', 'expense', 'Kurus Uc', 1000, '2026-09-02'),
+      mkTx('ep3b', 'expense', 'Kurus Uc', 1030, '2026-10-02')
+    ];
+    const exactAlerts = insights.analyzeSubscriptionChanges({ subscriptions: exactPctSubs, transactions: exactPctTxs });
+    assert.deepEqual(exactAlerts.map(a => a.subscriptionId).sort(), ['ep1', 'ep2', 'ep3'], 'Exact +3% with cents must alert');
+    assert.ok(exactAlerts.every(a => a.changePct === 3), 'Exact +3% must report changePct=3');
+    const matchSubs = [
+      { id: 'ms1', title: 'Netflix Aile', merchantId: 'netflix', amount: 100, active: true },
+      { id: 'ms2', title: 'Karma Abonelik', amount: 100, active: true },
+      { id: 'ms3', title: '   ', merchantId: 'bosluk', amount: 100, active: true }
+    ];
+    const matchTxs = [
+      mkTx('ms1a', 'expense', 'Netflix', 100, '2026-09-03', { merchantId: 'netflix' }),
+      mkTx('ms1b', 'expense', 'Netflix', 150, '2026-10-03', { merchantId: 'netflix' }),
+      mkTx('ms2a', 'expense', 'Karma Abonelik', 100, '2026-09-04', { subId: 'ms2' }),
+      mkTx('ms2b', 'expense', 'Karma Abonelik', 130, '2026-10-04'),
+      mkTx('ms3a', 'expense', 'Bosluk Faturasi', 100, '2026-09-05', { merchantId: 'bosluk' }),
+      mkTx('ms3b', 'expense', 'Bosluk Faturasi', 140, '2026-10-05', { merchantId: 'bosluk' })
+    ];
+    const matchAlerts = insights.analyzeSubscriptionChanges({ subscriptions: matchSubs, transactions: matchTxs });
+    const matchById = new Map(matchAlerts.map(a => [a.subscriptionId, a]));
+    assert.ok(matchById.get('ms1') && matchById.get('ms1').changePct === 50, 'MerchantId fallback must detect Netflix Aile hike');
+    assert.ok(matchById.get('ms2') && matchById.get('ms2').changePct === 30, 'Mixed subId + manual title months must combine');
+    assert.ok(matchById.get('ms3') && matchById.get('ms3').title === 'Abonelik' && matchById.get('ms3').changePct === 40,
+      'Whitespace title must fall back to Abonelik');
+    const dupSubs = [
+      { id: 'd1', title: 'Netflix Standart', merchantId: 'netflix', amount: 100, active: true },
+      { id: 'd2', title: 'Netflix Aile', merchantId: 'netflix', amount: 200, active: true }
+    ];
+    const dupTxs = [
+      mkTx('d1a', 'expense', 'Netflix Standart', 100, '2026-09-01', { merchantId: 'netflix' }),
+      mkTx('d1b', 'expense', 'Netflix Standart', 120, '2026-10-01', { merchantId: 'netflix' }),
+      mkTx('d2a', 'expense', 'Netflix Aile', 200, '2026-09-01', { merchantId: 'netflix' }),
+      mkTx('d2b', 'expense', 'Netflix Aile', 260, '2026-10-01', { merchantId: 'netflix' })
+    ];
+    const dupAlerts = insights.analyzeSubscriptionChanges({ subscriptions: dupSubs, transactions: dupTxs });
+    assert.deepEqual(dupAlerts.map(a => a.subscriptionId).sort(), ['d1', 'd2'], 'Per-title matches must stay on their own subscription');
+    assert.equal(dupAlerts.find(a => a.subscriptionId === 'd1').changePct, 20);
+    assert.equal(dupAlerts.find(a => a.subscriptionId === 'd2').changePct, 30);
+    const inactiveLinkedSubs = [
+      { id: 'in1', title: 'Pasif Abonelik', amount: 100, active: false },
+      { id: 'ac1', title: 'Pasif Abonelik', amount: 100, active: true }
+    ];
+    const inactiveLinkedTxs = [
+      mkTx('il1', 'expense', 'Pasif Abonelik', 100, '2026-09-01', { subId: 'in1' }),
+      mkTx('il2', 'expense', 'Pasif Abonelik', 150, '2026-10-01', { subId: 'in1' })
+    ];
+    assert.deepEqual(insights.analyzeSubscriptionChanges({ subscriptions: inactiveLinkedSubs, transactions: inactiveLinkedTxs }), [],
+      'Expenses explicitly linked to an inactive subscription must not be claimed by an active namesake');
+    assert.deepEqual(insights.analyzeSubscriptionChanges({
+      subscriptions: [{ id: 'new-sub', title: 'Netflix', amount: 100, active: true }],
+      transactions: [
+        mkTx('del1', 'expense', 'Netflix', 100, '2026-09-12', { subId: 'deleted-sub' }),
+        mkTx('del2', 'expense', 'Netflix', 150, '2026-10-12', { subId: 'deleted-sub' })
+      ]
+    }), [], 'Expenses carrying a deleted/unknown subId must not be reassigned to a new namesake subscription');
+    const numericIdAlerts = insights.analyzeSubscriptionChanges({
+      subscriptions: [{ id: 5, title: 'Sayisal Abonelik', amount: 100, active: true }],
+      transactions: [
+        mkTx('num1', 'expense', 'Sayisal Abonelik', 100, '2026-09-12', { subId: '5' }),
+        mkTx('num2', 'expense', 'Sayisal Abonelik', 150, '2026-10-12', { subId: '5' })
+      ]
+    });
+    assert.equal(numericIdAlerts.length, 1, 'Numeric subscription id and string subId must match');
+    assert.equal(numericIdAlerts[0].subscriptionId, '5');
+    assert.equal(numericIdAlerts[0].changePct, 50);
+    const numericTitleAlerts = insights.analyzeSubscriptionChanges({
+      subscriptions: [{ id: 5, title: 'Sayisal Baslik', amount: 100, active: true }],
+      transactions: [
+        mkTx('nt1', 'expense', 'Sayisal Baslik', 100, '2026-09-12'),
+        mkTx('nt2', 'expense', 'Sayisal Baslik', 150, '2026-10-12')
+      ]
+    });
+    assert.equal(numericTitleAlerts.length, 1, 'Numeric subscription id must work via title fallback');
+    assert.equal(numericTitleAlerts[0].subscriptionId, '5');
+    assert.equal(numericTitleAlerts[0].changePct, 50);
+    const numericMerchantAlerts = insights.analyzeSubscriptionChanges({
+      subscriptions: [{ id: 7, title: 'Farkli Baslik', merchantId: 'netflix', amount: 100, active: true }],
+      transactions: [
+        mkTx('nm1', 'expense', 'Netflix', 100, '2026-09-12', { merchantId: 'netflix' }),
+        mkTx('nm2', 'expense', 'Netflix', 150, '2026-10-12', { merchantId: 'netflix' })
+      ]
+    });
+    assert.equal(numericMerchantAlerts.length, 1, 'Numeric subscription id must work via merchantId fallback');
+    assert.equal(numericMerchantAlerts[0].subscriptionId, '7');
+    assert.equal(numericMerchantAlerts[0].changePct, 50);
+    const mixedNumericAlerts = insights.analyzeSubscriptionChanges({
+      subscriptions: [
+        { id: 'ok-text', title: 'Metin Abonelik', amount: 100, active: true },
+        { id: 5, title: 'Sayisal Baslik', amount: 100, active: true }
+      ],
+      transactions: [
+        mkTx('mx1', 'expense', 'Sayisal Baslik', 100, '2026-09-12'),
+        mkTx('mx2', 'expense', 'Sayisal Baslik', 150, '2026-10-12'),
+        mkTx('mx3', 'expense', 'Metin Abonelik', 100, '2026-09-12'),
+        mkTx('mx4', 'expense', 'Metin Abonelik', 120, '2026-10-12')
+      ]
+    });
+    assert.deepEqual(mixedNumericAlerts.map(a => a.subscriptionId).sort(), ['5', 'ok-text'],
+      'A numeric-id subscription must not wipe other subscriptions alerts');
+    const duplicateIdAlerts = insights.analyzeSubscriptionChanges({
+      subscriptions: [
+        { id: 'dup', title: 'Bir', amount: 100, active: true },
+        { id: 'dup', title: 'Iki', amount: 100, active: true }
+      ],
+      transactions: [
+        mkTx('dupa', 'expense', 'Bir', 100, '2026-09-01'),
+        mkTx('dupb', 'expense', 'Bir', 150, '2026-10-01'),
+        mkTx('dupc', 'expense', 'Iki', 100, '2026-09-01'),
+        mkTx('dupd', 'expense', 'Iki', 120, '2026-10-01')
+      ]
+    });
+    assert.equal(duplicateIdAlerts.length, 1, 'Duplicate active subscription ids must be deduplicated');
+    assert.equal(duplicateIdAlerts[0].title, 'Bir');
+    assert.equal(duplicateIdAlerts[0].changePct, 50);
+    const trimmedMerchant = insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('tm1', 'expense', 'Marka Bir', 100, '2026-09-01'),
+        mkTx('tm2', 'expense', 'Marka Iki', 120, '2026-10-01')
+      ],
+      resolveMerchant: () => ({ id: '  mid  ', name: 'Mid Marka' })
+    });
+    assert.equal(trimmedMerchant.length, 1);
+    assert.equal(trimmedMerchant[0].key, 'm:mid', 'Merchant ids must be trimmed for stable grouping keys');
+    assert.equal(trimmedMerchant[0].merchantId, 'mid');
+    assert.equal(insights.groupRecurringExpenses({
+      transactions: [
+        mkTx('fy1', 'expense', 'Eski Yil', 10, '0099-01-01'),
+        mkTx('fy2', 'expense', 'Eski Yil', 10, '0099-02-01')
+      ]
+    }).length, 1, 'Four-digit years 0000-0099 must not be rejected by Date century mapping');
+    assert.deepEqual(insights.analyzeSubscriptionChanges(), [], 'Empty input must return []');
+    assert.deepEqual(insights.analyzeSubscriptionChanges({ subscriptions: [null, {}], transactions: [null, {}] }), [], 'Malformed input must not throw');
+
+    // C) Live VM: Sade Mod disclosure + Merchants price alerts + apply latest amount + add recommended subscription
+    const now = new Date();
+    const ym = off => {
+      const d = new Date(now.getFullYear(), now.getMonth() + off, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
+    const m0 = ym(0), m1 = ym(-1), m2 = ym(-2);
+    const buildState = focusMode => ({
+      settings: { userName: 'Sade Test', currency: 'TRY', focusMode, monthlyIncomeTarget: 50000, palette: 'obsidian', annualInflationPct: 38 },
+      activeProfileId: 'personal',
+      profiles: [
+        { id: 'personal', name: 'Kisisel', type: 'personal' },
+        { id: 'business', name: 'Isletme', type: 'business' }
+      ],
+      categories: [
+        { id: 'exp-market', name: 'Market', type: 'expense', color: '#10B981', icon: 'cart', budget: 15000 },
+        { id: 'exp-fatura', name: 'Faturalar', type: 'expense', color: '#F59E0B', icon: 'bolt', budget: 5000 },
+        { id: 'inc-maas', name: 'Maas', type: 'income', color: '#10B981', icon: 'cash', budget: 0 }
+      ],
+      wallets: [
+        { id: 'w-bank', name: 'Ana Hesap', type: 'bank', bankId: 'garanti', balance: 85000, currency: 'TRY', profileId: 'personal' }
+      ],
+      cards: [
+        { id: 'cc-1', name: 'Garanti Bonus', bankId: 'garanti', limit: 60000, cutoffDay: 15, dueDay: 25, profileId: 'personal' }
+      ],
+      installments: [], investments: [],
+      savingsGoals: [
+        { id: 'sg-1', name: 'Acil Fon', target: 100000, current: 10000, targetMonth: 12, targetYear: 2027, icon: 'shield', color: '#10B981', includeInNetWorth: true, profileId: 'personal' }
+      ],
+      subscriptions: [
+        { id: 'sub-nf', title: 'Netflix', merchantId: 'netflix', amount: 200, dueDay: 12, active: true, profileId: 'personal' }
+      ],
+      recurringBills: [], personalDebts: [],
+      transactions: [
+        { id: 'tx-sal', type: 'income', title: 'Maas', amount: 50000, categoryId: 'inc-maas', date: `${m0}-01`, method: 'Banka / Nakit', profileId: 'personal' },
+        { id: 'tx-nf-1', type: 'expense', title: 'Netflix', merchantId: 'netflix', amount: 200, categoryId: 'exp-fatura', date: `${m1}-12`, method: 'Kredi Karti', subId: 'sub-nf', profileId: 'personal' },
+        { id: 'tx-nf-2', type: 'expense', title: 'Netflix', merchantId: 'netflix', amount: 250, categoryId: 'exp-fatura', date: `${m0}-12`, method: 'Kredi Karti', subId: 'sub-nf', profileId: 'personal' },
+        { id: 'tx-bt-1', type: 'expense', title: 'BluTV', merchantId: 'blutv', amount: 100, categoryId: 'exp-fatura', date: `${m2}-08`, method: 'Kredi Karti', profileId: 'personal' },
+        { id: 'tx-bt-2', type: 'expense', title: 'BluTV', merchantId: 'blutv', amount: 100, categoryId: 'exp-fatura', date: `${m1}-08`, method: 'Kredi Karti', profileId: 'personal' },
+        { id: 'tx-bt-3', type: 'expense', title: 'BluTV', merchantId: 'blutv', amount: 150, categoryId: 'exp-fatura', date: `${m0}-08`, method: 'Kredi Karti', profileId: 'personal' }
+      ],
+      isSampleData: false,
+      _updatedAt: Date.now()
+    });
+    const liveRatesSeed = JSON.stringify({ updatedAt: Date.now(), rates: { USD: 41.2, EUR: 44.8, GBP: 52.1, GRAM: 3650, CEYREK: 5968 } });
+    const wwwHtmlNow = fs.readFileSync(WWW_INDEX_PATH, 'utf8');
+    const variants = [['kisisel_muhasebe.html', html], ['www/index.html', wwwHtmlNow]];
+    for (const [label, sourceContent] of variants) {
+      assert.ok(sourceContent.includes('globalThis.VardenkInsights'), `${label}: core bundle must inject VardenkInsights`);
+      assert.ok(sourceContent.includes('v8SimpleDetailsDisclosure') && sourceContent.includes('subPriceAlertStrip'),
+        `${label}: missing Sade Mod / price alert markup`);
+      for (const [vpLabel, vw, vh] of [['1440', 1440, 900], ['390', 390, 844]]) {
+        const tag = `${label} (${vpLabel})`;
+        const env = createFakeBrowser(sourceContent, {
+          onLine: false,
+          innerWidth: vw,
+          innerHeight: vh,
+          initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(buildState(true)) }
+        });
+        try {
+          const doc = env.document;
+          assert.ok(env.window.VardenkInsights && typeof env.window.VardenkInsights.groupRecurringExpenses === 'function' && typeof env.window.VardenkInsights.analyzeSubscriptionChanges === 'function',
+            `${tag}: missing global VardenkInsights`);
+          assert.ok(doc.getElementById('dashSimpleSummaryCard'), `${tag}: Sade Mod summary card missing`);
+          const simpleDetails = doc.getElementById('v8SimpleDetailsDisclosure');
+          assert.ok(simpleDetails, `${tag}: Sade Mod must render #v8SimpleDetailsDisclosure`);
+          assert.ok(!simpleDetails.open, `${tag}: #v8SimpleDetailsDisclosure must start closed`);
+          assert.ok(simpleDetails.querySelector('#v7BudgetRingsRail') && simpleDetails.querySelector('#v7MonthSummaryCard'),
+            `${tag}: budget rings and month summary must live inside the Sade Mod disclosure`);
+          assert.ok((simpleDetails.textContent || '').includes('Ayrintilar') || (simpleDetails.textContent || '').includes('Ayrıntılar'),
+            `${tag}: disclosure summary label missing`);
+          assert.ok(doc.getElementById('v8SafeSpendHero') && doc.getElementById('v8UpcomingBillsCard') && doc.getElementById('v8ActiveGoalDashCard'),
+            `${tag}: Sade Mod must keep hero, upcoming bills and active goal card visible`);
+
+          doc.querySelector('[data-view="merchants"]').click();
+          const recCard = doc.getElementById('recurringCandidatesCard');
+          assert.ok(recCard, `${tag}: missing #recurringCandidatesCard`);
+          const recText = recCard.textContent || '';
+          assert.ok(recText.includes('BluTV') && recText.includes('Zam: %50'),
+            `${tag}: recurring candidate must show BluTV with Zam: %50, got: ${recText.slice(0, 300)}`);
+          assert.ok(!recText.includes('Netflix'), `${tag}: tracked Netflix must not appear in recurring candidates`);
+          const addRecBtn = recCard.querySelector('[data-add-rec-sub]');
+          const recBtnTitle = String(addRecBtn && addRecBtn.dataset.recTitle || '');
+          assert.ok(addRecBtn && recBtnTitle.includes('BluTV') && Number(addRecBtn.dataset.recAmt) === 150,
+            `${tag}: add-rec button must use recommended latest amount 150 (got title="${recBtnTitle}", amt=${addRecBtn && addRecBtn.dataset.recAmt})`);
+
+          const alertStrip = doc.getElementById('subPriceAlertStrip');
+          assert.ok(alertStrip, `${tag}: missing #subPriceAlertStrip`);
+          const alertText = alertStrip.textContent || '';
+          assert.ok(alertText.includes('Netflix') && alertText.includes('+%25') && alertText.includes('600'),
+            `${tag}: subscription alert must show Netflix +25% and yearly 600, got: ${alertText}`);
+          const applyBtn = alertStrip.querySelector('[data-apply-sub-amt="sub-nf"]');
+          assert.ok(applyBtn, `${tag}: missing apply-latest-amount button`);
+          applyBtn.click();
+          const stAfterApply = JSON.parse(env.localStorage.getItem('butcepro_state_v4') || '{}');
+          const nfAfter = (stAfterApply.subscriptions || []).find(s => s && s.id === 'sub-nf');
+          assert.equal(Number(nfAfter && nfAfter.amount), 250, `${tag}: apply button must persist Netflix amount 250`);
+          assert.ok(!doc.getElementById('subPriceAlertStrip'), `${tag}: alert must disappear after applying the latest amount`);
+          const recCard2 = doc.getElementById('recurringCandidatesCard');
+          const addBtn2 = recCard2 && recCard2.querySelector('[data-add-rec-sub]');
+          assert.ok(addBtn2, `${tag}: recurring add button missing after re-render`);
+          addBtn2.click();
+          const stAfterAdd = JSON.parse(env.localStorage.getItem('butcepro_state_v4') || '{}');
+          const bluSub = (stAfterAdd.subscriptions || []).find(s => s && String(s.title || '').includes('BluTV'));
+          assert.ok(bluSub && Number(bluSub.amount) === 150, `${tag}: adding recurring candidate must store latest amount 150`);
+        } finally {
+          env.cleanup();
+        }
+      }
+    }
+
+    // D) Focus mode OFF keeps the dashboard unwrapped (no disclosure)
+    {
+      const env = createFakeBrowser(html, {
+        onLine: false,
+        innerWidth: 1440,
+        innerHeight: 900,
+        initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(buildState(false)) }
+      });
+      try {
+        assert.ok(!env.document.getElementById('v8SimpleDetailsDisclosure'),
+          'Focus mode OFF must not wrap rings/month summary in #v8SimpleDetailsDisclosure');
+        assert.ok(env.document.getElementById('v7BudgetRingsRail') && env.document.getElementById('v7MonthSummaryCard'),
+          'Focus mode OFF must keep #v7BudgetRingsRail and #v7MonthSummaryCard visible');
+      } finally {
+        env.cleanup();
+      }
+    }
+
+    // E) More than 3 hiked subscriptions: every alert must expose previous->latest, yearly cost and applies action (scrollable strip)
+    {
+      const manyState = buildState(true);
+      for (let i = 1; i <= 4; i++) {
+        manyState.subscriptions.push({ id: `sub-x-${i}`, title: `Zamli ${i}`, merchantId: '', amount: 100, dueDay: 10, active: true, profileId: 'personal' });
+        manyState.transactions.push({ id: `tx-x-${i}-a`, type: 'expense', title: `Zamli ${i}`, merchantId: '', amount: 100, categoryId: 'exp-fatura', date: `${m1}-10`, method: 'Kredi Karti', subId: `sub-x-${i}`, profileId: 'personal' });
+        manyState.transactions.push({ id: `tx-x-${i}-b`, type: 'expense', title: `Zamli ${i}`, merchantId: '', amount: 150, categoryId: 'exp-fatura', date: `${m0}-10`, method: 'Kredi Karti', subId: `sub-x-${i}`, profileId: 'personal' });
+      }
+      const env = createFakeBrowser(html, {
+        onLine: false,
+        innerWidth: 390,
+        innerHeight: 844,
+        initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(manyState) }
+      });
+      try {
+        env.document.querySelector('[data-view="merchants"]').click();
+        const strip = env.document.getElementById('subPriceAlertStrip');
+        assert.ok(strip, 'many-alerts: missing #subPriceAlertStrip');
+        assert.equal(strip.querySelectorAll('[data-apply-sub-amt]').length, 5, 'many-alerts: all 5 hiked subscriptions must have an apply button');
+        assert.ok((strip.textContent || '').includes('Zamli 4') && (strip.textContent || '').includes('+%50'),
+          'many-alerts: 4th hiked subscription must not be cut off');
+        assert.ok(strip.className.includes('overflow-y-auto') && strip.className.includes('max-h-56'),
+          'many-alerts: alert strip must scroll inside a bounded area');
+        const applyFourth = strip.querySelector('[data-apply-sub-amt="sub-x-4"]');
+        applyFourth.click();
+        const stAfterFourth = JSON.parse(env.localStorage.getItem('butcepro_state_v4') || '{}');
+        const fourth = (stAfterFourth.subscriptions || []).find(s => s && s.id === 'sub-x-4');
+        assert.equal(Number(fourth && fourth.amount), 150, 'many-alerts: 4th subscription amount must update to 150');
+        assert.equal(env.document.getElementById('subPriceAlertStrip').querySelectorAll('[data-apply-sub-amt]').length, 4,
+          'many-alerts: applied subscription must leave the strip while others stay');
+      } finally {
+        env.cleanup();
+      }
+    }
+
+    // F) XSS: malicious subscription id/title/dueDay must stay escaped text inside the merchants view
+    {
+      const evilId = 'sub-evil"><img src=x onerror="window.__xss=1">';
+      const evilState = buildState(true);
+      evilState.subscriptions[0].id = evilId;
+      evilState.subscriptions[0].title = '<img src=x onerror="window.__xss=2">Kotu Abonelik';
+      evilState.subscriptions[0].dueDay = '"><img src=x onerror="window.__xss=3">';
+      evilState.transactions.forEach(t => { if (t && t.subId === 'sub-nf') t.subId = evilId; });
+      const env = createFakeBrowser(html, {
+        onLine: false,
+        innerWidth: 390,
+        innerHeight: 844,
+        initialLocalStorage: { butcepro_live_rates_v1: liveRatesSeed, butcepro_state_v4: JSON.stringify(evilState) }
+      });
+      try {
+        env.document.querySelector('[data-view="merchants"]').click();
+        const container = env.document.getElementById('viewContainer');
+        assert.ok(container, 'xss: missing #viewContainer');
+        assert.equal(container.querySelectorAll('img').length, 0, 'xss: malicious subscription id/title/dueDay must not inject any <img> element');
+        const injectedAttr = [...container.querySelectorAll('*')].some(el => el.hasAttribute && el.hasAttribute('onerror'));
+        assert.ok(!injectedAttr, 'xss: no parsed element may carry an onerror attribute');
+        assert.ok((container.textContent || '').includes('Kotu Abonelik'), 'xss: escaped subscription title must remain readable text');
+        const evilStrip = env.document.getElementById('subPriceAlertStrip');
+        assert.ok(evilStrip, 'xss: alert strip must actually render for the malicious subscription');
+        assert.equal(evilStrip.querySelectorAll('img').length, 0, 'xss: alert strip must not inject <img> elements');
+        assert.equal([...evilStrip.querySelectorAll('*')].filter(el => el.hasAttribute && el.hasAttribute('onerror')).length, 0,
+          'xss: alert strip must not contain parsed onerror attributes');
+        const evilApply = evilStrip.querySelector('[data-apply-sub-amt]');
+        assert.ok(evilApply && evilApply.dataset.applySubAmt === evilId,
+          `xss: apply button dataset must round-trip the escaped subscription id (got ${evilApply && evilApply.dataset.applySubAmt})`);
+        assert.equal(env.window.__xss, undefined, 'xss: no inline handler may execute');
+      } finally {
+        env.cleanup();
+      }
+    }
+
+    return 'Sade Mod Ayrintilari (kapali #v8SimpleDetailsDisclosure), tekrarlayan harcamada Zam: %X + son ay onerisi, abonelik zam uyarisi + geri alinabilir Yeni tutari isle, VardenkInsights (5. cekirdek modul) 60+ birim/VM senaryosu dogrulandi';
   });
 
   console.log(`\n=== QA Summary: ${results.length - failures}/${results.length} passed ===`);

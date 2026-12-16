@@ -5966,6 +5966,480 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
 }
     root.VardenkPersonas = Object.freeze({ PERSONA_IDS, PERSONA_META, getPersonaMeta, createRelativeDates, buildPersonaStarterData, getAffordPresetsForPersona, getFastIncomeChipsForPersona });
   })(typeof globalThis !== "undefined" ? globalThis : window);
+
+  // --- vardenk-insights.mjs -> globalThis.VardenkInsights ---
+  (function (root) {
+    'use strict';
+// Vardenk Core Module: Recurring expense grouping and subscription price-rise insights.
+// Vardenk çekirdek modülü: Tekrarlayan gider gruplama ve abonelik zam uyarıları (sıfır bağımlılık).
+
+const DATE_PREFIX_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MAX_AMOUNT = 1e12;
+const DEFAULT_EXPENSE_TITLE = 'Düzenli Ödeme';
+const DEFAULT_SUBSCRIPTION_TITLE = 'Abonelik';
+const DEFAULT_MAX_ITEMS = 4;
+const DEFAULT_MIN_CHANGE_PCT = 3;
+const DEFAULT_MIN_CHANGE_AMOUNT = 1;
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object';
+}
+
+function toArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function cleanText(value) {
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  return '';
+}
+
+function normalizeText(value) {
+  // tr-TR küçültmede ASCII I -> ı olur; eşleştirmede I/İ/ı ayrımını kaldır.
+  return cleanText(value)
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function foldTitle(value) {
+  return normalizeText(value)
+    .replace(/[0-9]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function hasId(value) {
+  return value !== undefined && value !== null && String(value).trim() !== '';
+}
+
+function parsePositiveAmount(value) {
+  let amount = NaN;
+  if (typeof value === 'number') amount = value;
+  else if (typeof value === 'string' && value.trim() !== '') amount = Number(value);
+  return Number.isFinite(amount) && amount > 0 && amount <= MAX_AMOUNT ? amount : 0;
+}
+
+function isValidDate(value) {
+  if (typeof value !== 'string') return false;
+  const m = value.match(DATE_PREFIX_RE);
+  if (!m) return false;
+  const year = Number(m[1]);
+  const month = Number(m[2]);
+  const day = Number(m[3]);
+  if (month < 1 || month > 12 || day < 1) return false;
+  const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const daysByMonth = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return day <= daysByMonth[month - 1];
+}
+
+function round2(value) {
+  if (!Number.isFinite(value)) return 0;
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+function parseThreshold(value, fallback) {
+  let amount = NaN;
+  if (typeof value === 'number') amount = value;
+  else if (typeof value === 'string' && value.trim() !== '') amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) return fallback;
+  return amount;
+}
+
+function compareTr(a, b) {
+  return String(a).localeCompare(String(b), 'tr-TR');
+}
+
+function resolveMaxItems(value) {
+  if (value === undefined || value === null) return DEFAULT_MAX_ITEMS;
+  let amount = NaN;
+  if (typeof value === 'number') amount = value;
+  else if (typeof value === 'string' && value.trim() !== '') amount = Number(value);
+  if (Number.isNaN(amount)) return DEFAULT_MAX_ITEMS;
+  if (amount <= 0) return 0;
+  if (!Number.isFinite(amount)) return DEFAULT_MAX_ITEMS;
+  return Math.floor(amount);
+}
+
+function collectKnownKeys(subscriptions, bills) {
+  const known = new Set();
+  for (const list of [subscriptions, bills]) {
+    for (const item of list) {
+      if (!isRecord(item)) continue;
+      const merchantId = normalizeText(item.merchantId);
+      if (merchantId) known.add(merchantId);
+      const title = normalizeText(item.title);
+      if (title) known.add(title);
+      const foldedTitle = foldTitle(item.title);
+      if (foldedTitle) known.add(foldedTitle);
+    }
+  }
+  return known;
+}
+
+function collectDismissedKeys(dismissed) {
+  const keys = new Set();
+  for (const item of dismissed) {
+    const raw = typeof item === 'string' ? item : (isRecord(item) && typeof item.key === 'string' ? item.key : '');
+    if (!raw) continue;
+    keys.add(raw);
+    // Eski sürümde kaydedilmiş başlık anahtarları tr-TR I/ı farkı taşıyabilir.
+    if (raw.startsWith('t:')) keys.add(`t:${normalizeText(raw.slice(2))}`);
+  }
+  return keys;
+}
+
+function describeRecurringTransaction(tx, resolveMerchant) {
+  let merchantId = '';
+  let title = '';
+
+  if (resolveMerchant) {
+    let resolved = null;
+    try {
+      resolved = resolveMerchant(tx);
+    } catch (_) {
+      resolved = null;
+    }
+    if (resolved && typeof resolved === 'object' && hasId(resolved.id)) {
+      merchantId = cleanText(String(resolved.id));
+      title = cleanText(resolved.name) || cleanText(tx.title);
+    }
+  }
+
+  if (merchantId) {
+    if (!title) title = DEFAULT_EXPENSE_TITLE;
+    return { key: `m:${merchantId}`, merchantId, title };
+  }
+
+  title = cleanText(tx.title) || cleanText(tx.merchant);
+  if (!title) return null;
+  const folded = foldTitle(title);
+  if (!folded) return null;
+  return { key: `t:${folded}`, merchantId: '', title };
+}
+
+function collectRecurringRecords(transactions, resolveMerchant) {
+  const records = [];
+  for (let index = 0; index < transactions.length; index += 1) {
+    const tx = transactions[index];
+    if (!isRecord(tx) || tx.type !== 'expense') continue;
+    if (!isValidDate(tx.date)) continue;
+    const amount = parsePositiveAmount(tx.amount);
+    if (!(amount > 0)) continue;
+
+    let info = null;
+    try {
+      info = describeRecurringTransaction(tx, resolveMerchant);
+    } catch (_) {
+      info = null;
+    }
+    if (!info) continue;
+
+    const day = Number(tx.date.slice(8, 10));
+    records.push({
+      key: info.key,
+      merchantId: info.merchantId,
+      title: info.title,
+      amount,
+      date: tx.date,
+      month: tx.date.slice(0, 7),
+      day: Number.isFinite(day) ? day : NaN,
+      index
+    });
+  }
+
+  records.sort((a, b) => {
+    if (a.date < b.date) return -1;
+    if (a.date > b.date) return 1;
+    return a.index - b.index;
+  });
+  return records;
+}
+
+function groupRecords(records) {
+  const groups = new Map();
+  for (const rec of records) {
+    let group = groups.get(rec.key);
+    if (!group) {
+      group = {
+        key: rec.key,
+        merchantId: rec.merchantId,
+        title: rec.title,
+        count: 0,
+        total: 0,
+        dayTotal: 0,
+        dayCount: 0,
+        months: new Map()
+      };
+      groups.set(rec.key, group);
+    }
+    if (group.title === DEFAULT_EXPENSE_TITLE && rec.title !== DEFAULT_EXPENSE_TITLE) {
+      group.title = rec.title;
+    }
+    group.count += 1;
+    group.total += rec.amount;
+    const bucket = group.months.get(rec.month);
+    if (bucket) {
+      bucket.sum += rec.amount;
+      bucket.count += 1;
+    } else {
+      group.months.set(rec.month, { sum: rec.amount, count: 1 });
+    }
+    if (Number.isFinite(rec.day)) {
+      group.dayTotal += rec.day;
+      group.dayCount += 1;
+    }
+  }
+  return groups;
+}
+
+function summarizeRecurringGroup(group) {
+  const monthKeys = Array.from(group.months.keys()).sort();
+  if (monthKeys.length < 2) return null;
+
+  const firstBucket = group.months.get(monthKeys[0]);
+  const latestBucket = group.months.get(monthKeys[monthKeys.length - 1]);
+  const firstAvg = firstBucket.sum / firstBucket.count;
+  const latestAvg = latestBucket.sum / latestBucket.count;
+  const avgAmount = round2(group.total / group.count);
+  const firstAmount = round2(firstAvg);
+  const latestAmount = round2(latestAvg);
+  const rawDiff = latestAvg - firstAvg;
+  const rawPct = (rawDiff / firstAvg) * 100;
+  const priceRose = rawPct >= 3 - 1e-9 && rawDiff >= 1 - 1e-9;
+  const changePct = priceRose ? Math.round(rawPct) : 0;
+  const recommendedAmount = priceRose ? latestAmount : avgAmount;
+  const yearly = round2(recommendedAmount * 12);
+
+  let dueDay = 1;
+  if (group.dayCount > 0) {
+    dueDay = Math.min(28, Math.max(1, Math.round(group.dayTotal / group.dayCount)));
+  }
+
+  return {
+    key: group.key,
+    merchantId: group.merchantId,
+    title: group.title,
+    monthCount: monthKeys.length,
+    avgAmount,
+    firstAmount,
+    latestAmount,
+    recommendedAmount,
+    changePct,
+    priceRose,
+    yearly,
+    dueDay
+  };
+}
+
+function groupRecurringExpenses(options = {}) {
+  try {
+    const opts = isRecord(options) ? options : {};
+    const limit = resolveMaxItems(opts.maxItems);
+    if (limit <= 0) return [];
+
+    const resolveMerchant = typeof opts.resolveMerchant === 'function' ? opts.resolveMerchant : null;
+    const records = collectRecurringRecords(toArray(opts.transactions), resolveMerchant);
+    if (records.length === 0) return [];
+
+    const knownKeys = collectKnownKeys(toArray(opts.subscriptions), toArray(opts.bills));
+    const dismissedKeys = collectDismissedKeys(toArray(opts.dismissed));
+    const groups = groupRecords(records);
+    const results = [];
+
+    for (const group of groups.values()) {
+      const normalizedMerchantId = normalizeText(group.merchantId);
+      const normalizedTitle = normalizeText(group.title);
+      const foldedTitle = foldTitle(group.title);
+      const isKnown = (normalizedMerchantId && knownKeys.has(normalizedMerchantId)) ||
+        (normalizedTitle && knownKeys.has(normalizedTitle)) ||
+        (foldedTitle && knownKeys.has(foldedTitle));
+      if (isKnown || dismissedKeys.has(group.key)) continue;
+
+      const summary = summarizeRecurringGroup(group);
+      if (summary) results.push(summary);
+    }
+
+    results.sort((a, b) => {
+      if (a.priceRose !== b.priceRose) return a.priceRose ? -1 : 1;
+      if (b.monthCount !== a.monthCount) return b.monthCount - a.monthCount;
+      if (b.avgAmount !== a.avgAmount) return b.avgAmount - a.avgAmount;
+      return compareTr(a.key, b.key);
+    });
+
+    return results.slice(0, limit);
+  } catch (_) {
+    return [];
+  }
+}
+
+function collectValidExpenses(transactions) {
+  const expenses = [];
+  for (const tx of transactions) {
+    if (!isRecord(tx) || tx.type !== 'expense') continue;
+    if (!isValidDate(tx.date)) continue;
+    const amount = parsePositiveAmount(tx.amount);
+    if (!(amount > 0)) continue;
+    expenses.push({
+      tx,
+      date: tx.date,
+      month: tx.date.slice(0, 7),
+      amount,
+      title: normalizeText(tx.title) || normalizeText(tx.merchant)
+    });
+  }
+  return expenses;
+}
+
+function buildSubscriptionExpenseMatches(subscriptions, expenses) {
+  const activeSubs = [];
+  const seenIds = new Set();
+  for (const sub of subscriptions) {
+    if (!isRecord(sub) || sub.active !== true || !hasId(sub.id)) continue;
+    const idKey = String(sub.id);
+    if (seenIds.has(idKey)) continue;
+    seenIds.add(idKey);
+    activeSubs.push(sub);
+  }
+  const matchesBySub = new Map();
+  const claimed = new Set();
+  for (const sub of activeSubs) matchesBySub.set(String(sub.id), []);
+
+  // 1) Açık subId bağı en güçlü sinyaldir (sayısal/metin kimlik aynı kabul edilir).
+  for (let i = 0; i < expenses.length; i += 1) {
+    const sid = expenses[i].tx.subId;
+    const sidKey = (sid === undefined || sid === null) ? '' : String(sid);
+    if (sidKey && matchesBySub.has(sidKey)) {
+      matchesBySub.get(sidKey).push(expenses[i]);
+      claimed.add(i);
+    }
+  }
+
+  // 2) Kalan işlemlerde tekil başlık eşleşmesi (ör. elle girilen ödeme).
+  const byTitle = new Map();
+  const byMerchant = new Map();
+  for (const sub of activeSubs) {
+    const title = normalizeText(sub.title);
+    if (title) {
+      const list = byTitle.get(title);
+      if (list) list.push(sub); else byTitle.set(title, [sub]);
+    }
+    const mid = normalizeText(sub.merchantId);
+    if (mid) {
+      const list = byMerchant.get(mid);
+      if (list) list.push(sub); else byMerchant.set(mid, [sub]);
+    }
+  }
+  for (let i = 0; i < expenses.length; i += 1) {
+    if (claimed.has(i)) continue;
+    // subId taşıyan her işlem yalnız kendi aktif aboneliğine aittir; başka/pasif/silinmiş
+    // bir aboneliğe bağlı işlem başlık veya merchantId ile başka aboneliğe kaçırılmaz.
+    const sid = expenses[i].tx.subId;
+    const sidKey = (sid === undefined || sid === null) ? '' : String(sid);
+    if (sidKey) continue;
+    const titleMatches = expenses[i].title ? (byTitle.get(expenses[i].title) || []) : [];
+    if (titleMatches.length === 1) {
+      matchesBySub.get(String(titleMatches[0].id)).push(expenses[i]);
+      claimed.add(i);
+    }
+  }
+
+  // 3) Hâlâ eşleşmeyen işlemlerde merchantId; aynı markada birden çok abonelik varsa belirsiz say.
+  for (let i = 0; i < expenses.length; i += 1) {
+    if (claimed.has(i)) continue;
+    const sid = expenses[i].tx.subId;
+    const sidKey = (sid === undefined || sid === null) ? '' : String(sid);
+    if (sidKey) continue;
+    const mid = normalizeText(expenses[i].tx.merchantId);
+    if (!mid) continue;
+    const merchantMatches = byMerchant.get(mid) || [];
+    if (merchantMatches.length === 1) {
+      matchesBySub.get(String(merchantMatches[0].id)).push(expenses[i]);
+      claimed.add(i);
+    }
+  }
+
+  return { activeSubs, matchesBySub };
+}
+
+function pickLatestMonthlyExpenses(items) {
+  const byMonth = new Map();
+  for (const item of items) {
+    const current = byMonth.get(item.month);
+    if (!current || item.date >= current.date) {
+      byMonth.set(item.month, { date: item.date, amount: item.amount });
+    }
+  }
+  return byMonth;
+}
+
+function analyzeSubscriptionChanges(options = {}) {
+  try {
+    const opts = isRecord(options) ? options : {};
+    const subscriptions = toArray(opts.subscriptions);
+    const expenses = collectValidExpenses(toArray(opts.transactions));
+    if (subscriptions.length === 0 || expenses.length === 0) return [];
+
+    const minChangePct = parseThreshold(opts.minChangePct, DEFAULT_MIN_CHANGE_PCT);
+    const minChangeAmount = parseThreshold(opts.minChangeAmount, DEFAULT_MIN_CHANGE_AMOUNT);
+    const warnings = [];
+    const { activeSubs, matchesBySub } = buildSubscriptionExpenseMatches(subscriptions, expenses);
+
+    for (const sub of activeSubs) {
+      const matched = matchesBySub.get(String(sub.id)) || [];
+      if (matched.length < 2) continue;
+
+      const byMonth = pickLatestMonthlyExpenses(matched);
+      if (byMonth.size < 2) continue;
+
+      const months = Array.from(byMonth.keys()).sort();
+      const previousMonth = months[months.length - 2];
+      const latestMonth = months[months.length - 1];
+      const previousEntry = byMonth.get(previousMonth);
+      const latestEntry = byMonth.get(latestMonth);
+      const previousAmount = previousEntry.amount;
+      const latestAmount = latestEntry.amount;
+      const diff = latestAmount - previousAmount;
+
+      if (!(latestAmount > previousAmount) || !(previousAmount > 0)) continue;
+      const rawPct = (diff / previousAmount) * 100;
+      if (rawPct + 1e-9 < minChangePct) continue;
+      if (diff + 1e-9 < minChangeAmount) continue;
+      // Kullanıcı "Yeni tutarı işle" ile tutarı son ödemeye çektiyse uyarıyı tekrar gösterme.
+      const recordedAmount = parsePositiveAmount(sub.amount);
+      if (recordedAmount > 0 && latestAmount <= recordedAmount + 0.005) continue;
+
+      warnings.push({
+        subscriptionId: String(sub.id),
+        merchantId: cleanText(sub.merchantId),
+        title: cleanText(sub.title) || DEFAULT_SUBSCRIPTION_TITLE,
+        previousAmount: round2(previousAmount),
+        latestAmount: round2(latestAmount),
+        changePct: Math.round(rawPct),
+        monthlyDiff: round2(diff),
+        yearlyDiff: round2(diff * 12),
+        previousMonth,
+        latestMonth,
+        monthCount: months.length,
+        lastDate: latestEntry.date
+      });
+    }
+
+    warnings.sort((a, b) => {
+      if (b.changePct !== a.changePct) return b.changePct - a.changePct;
+      if (b.yearlyDiff !== a.yearlyDiff) return b.yearlyDiff - a.yearlyDiff;
+      return compareTr(a.subscriptionId, b.subscriptionId);
+    });
+
+    return warnings;
+  } catch (_) {
+    return [];
+  }
+}
+    root.VardenkInsights = Object.freeze({ groupRecurringExpenses, analyzeSubscriptionChanges });
+  })(typeof globalThis !== "undefined" ? globalThis : window);
   </script>
   <!-- VARDENK_CORE_MODULES_END -->
   <script>
@@ -10692,6 +11166,23 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
         if (!Array.isArray(parsed.personalDebts)) parsed.personalDebts = [];
         if (!Array.isArray(parsed.quickPresets)) parsed.quickPresets = def.quickPresets;
         if (!Array.isArray(parsed.subscriptions)) parsed.subscriptions = [];
+        parsed.subscriptions = parsed.subscriptions.filter(s => s && typeof s === 'object').map((s, idx) => {
+          const amt = Number(s.amount);
+          const dd = Number(s.dueDay);
+          const rawId = (s.id === undefined || s.id === null || String(s.id).trim() === '')
+            ? `sub-migrated-${Date.now()}-${idx}`
+            : String(s.id);
+          return {
+            ...s,
+            id: rawId,
+            title: s.title === undefined || s.title === null ? '' : String(s.title).trim(),
+            merchantId: s.merchantId === undefined || s.merchantId === null ? '' : String(s.merchantId).trim(),
+            amount: Number.isFinite(amt) && amt > 0 ? Math.min(amt, 1e12) : 0,
+            dueDay: Number.isFinite(dd) && dd >= 1 ? Math.min(31, Math.round(dd)) : 15,
+            active: s.active === true,
+            paidMonths: Array.isArray(s.paidMonths) ? s.paidMonths.filter(m => typeof m === 'string') : []
+          };
+        });
         if (!Array.isArray(parsed.wishlist)) parsed.wishlist = [];
         if (!Array.isArray(parsed.customMerchants)) parsed.customMerchants = [];
         if (!Array.isArray(parsed.sinkingFunds)) parsed.sinkingFunds = [];
@@ -10735,6 +11226,7 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
             if (t && !t.method && t.paymentMethod) t.method = t.paymentMethod;
             if (t && !t.method) t.method = t.type === 'income' ? 'Havale / EFT' : 'Kredi Kartı';
             if (t && !t.horizon) t.horizon = 'short';
+            if (t && t.subId !== undefined && t.subId !== null) t.subId = String(t.subId);
             if (t && t.categoryId === 'inc_salary') t.categoryId = 'inc-maas';
             if (t && t.categoryId === 'exp_market') t.categoryId = 'exp-market';
             if (t && t.categoryId === 'exp-diger' && !(Array.isArray(parsed.categories) && parsed.categories.some(c => c && c.id === 'exp-diger'))) {
@@ -18700,6 +19192,15 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
               ${prioritizeGoalTop ? v8ActiveGoalDashHtml : ''}
               ${v8UpcomingBillsHtml}
 
+              ${isFocusMode ? `
+                <details id="v8SimpleDetailsDisclosure" class="bp-disclosure fade-in">
+                  <summary>
+                    <span>Bütçeler ve ay karşılaştırması</span>
+                    <span class="ml-auto text-xs font-normal text-muted">Ayrıntılar</span>
+                  </summary>
+                  <div class="bp-disclosure-body space-y-4">
+              ` : ''}
+
               <!-- 4. Yatay Dairesel Bütçe Halkaları -->
               <section class="bp-card p-5 space-y-3 min-w-0 max-w-full">
                 <div class="flex items-center justify-between gap-2">
@@ -18790,6 +19291,7 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
                   </table>
                 </div>
               </section>
+              ${isFocusMode ? `</div></details>` : ''}
             </div>
           </div>
 
@@ -21474,42 +21976,25 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
 
       // MARKALAR & ABONELİKLER
       function detectRecurringCandidates() {
-        const subs = getProfileSubs();
-        const bills = getProfileBills();
-        const dismissed = new Set(state.dismissedRecurringIds || []);
-        const subKeys = new Set();
-        subs.forEach(s => {
-          if (s.merchantId) subKeys.add(String(s.merchantId).toLocaleLowerCase('tr-TR'));
-          if (s.title) subKeys.add(String(s.title).toLocaleLowerCase('tr-TR'));
+        const insights = (typeof VardenkInsights !== 'undefined' && VardenkInsights) ? VardenkInsights : null;
+        if (!insights || typeof insights.groupRecurringExpenses !== 'function') return [];
+        return insights.groupRecurringExpenses({
+          transactions: getProfileTransactions(),
+          subscriptions: getProfileSubs(),
+          bills: getProfileBills(),
+          dismissed: state.dismissedRecurringIds || [],
+          resolveMerchant: detectMerchant,
+          maxItems: 4
         });
-        bills.forEach(b => {
-          if (b.merchantId) subKeys.add(String(b.merchantId).toLocaleLowerCase('tr-TR'));
-          if (b.title) subKeys.add(String(b.title).toLocaleLowerCase('tr-TR'));
+      }
+
+      function detectSubscriptionPriceAlerts(subs) {
+        const insights = (typeof VardenkInsights !== 'undefined' && VardenkInsights) ? VardenkInsights : null;
+        if (!insights || typeof insights.analyzeSubscriptionChanges !== 'function') return [];
+        return insights.analyzeSubscriptionChanges({
+          subscriptions: subs || getProfileSubs(),
+          transactions: getProfileTransactions()
         });
-        const groups = {};
-        getProfileTransactions().filter(t => t.type === 'expense' && t.date && Number(t.amount) > 0).forEach(t => {
-          const m = detectMerchant(t);
-          const key = m ? `m:${m.id}` : `t:${(t.title || '').toLocaleLowerCase('tr-TR').replace(/\d+/g, '').trim()}`;
-          if (!key || key === 't:') return;
-          const mKey = t.date.slice(0, 7);
-          if (!groups[key]) groups[key] = { key, merchantId: m ? m.id : '', title: m ? m.name : t.title, months: new Set(), amounts: [], days: [] };
-          groups[key].months.add(mKey);
-          groups[key].amounts.push(Number(t.amount));
-          groups[key].days.push(Number(t.date.split('-')[2]) || 15);
-        });
-        return Object.values(groups).filter(g => {
-          if (g.months.size < 2) return false;
-          if (dismissed.has(g.key)) return false;
-          if (g.merchantId && subKeys.has(g.merchantId.toLocaleLowerCase('tr-TR'))) return false;
-          if (subKeys.has((g.title || '').toLocaleLowerCase('tr-TR'))) return false;
-          // Kira gibi ev sabitleri zaten faturalarda olabilir ama kullanıcı isterse abonelik/düzenli takibe alabilir
-          const avg = g.amounts.reduce((a, b) => a + b, 0) / g.amounts.length;
-          return avg > 0;
-        }).map(g => {
-          const avg = Math.round(g.amounts.reduce((a, b) => a + b, 0) / g.amounts.length);
-          const avgDay = Math.max(1, Math.min(28, Math.round(g.days.reduce((a, b) => a + b, 0) / g.days.length)));
-          return { key: g.key, merchantId: g.merchantId, title: g.title, monthCount: g.months.size, avgAmount: avg, yearly: avg * 12, dueDay: avgDay };
-        }).sort((a, b) => b.monthCount - a.monthCount || b.avgAmount - a.avgAmount).slice(0, 4);
       }
 
       function renderMerchants(container) {
@@ -21518,6 +22003,8 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
         const activeSubMonthly = subs.filter(s => s.active).reduce((a, b) => a + Number(b.amount || 0), 0);
         const activeSubYearly = activeSubMonthly * 12;
         const recurringCandidates = detectRecurringCandidates();
+        const subPriceAlerts = detectSubscriptionPriceAlerts(subs);
+        const subPriceAlertById = new Map(subPriceAlerts.map(a => [String(a.subscriptionId), a]));
         const curMerchTab = ['subs', 'catalog', 'templates'].includes(activeMerchSubtab) ? activeMerchSubtab : 'subs';
 
         container.innerHTML = `
@@ -21531,7 +22018,7 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
           <!-- PANEL 1: ABONELİKLER & ANALİZ -->
           <div data-merch-panel="subs" class="${curMerchTab === 'subs' ? '' : 'hidden'} space-y-5">
             ${recurringCandidates.length ? `
-              <div class="p-4 rounded-2xl glass-card fade-in space-y-2.5" style="border-color:rgba(16,185,129,0.28)">
+              <div id="recurringCandidatesCard" class="p-4 rounded-2xl glass-card fade-in space-y-2.5" style="border-color:rgba(16,185,129,0.28)">
                 <div class="flex items-center justify-between gap-2">
                   <div>
                     <h3 class="font-display font-bold text-sm">Tespit Edilen Tekrarlayan Harcamalar</h3>
@@ -21548,13 +22035,14 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
                           <div class="min-w-0">
                             <div class="text-xs font-bold truncate">${escapeHtml(c.title)}</div>
                             <div class="text-[10px] text-muted">${c.monthCount} farklı ayda • Ort. ${formatMoney(c.avgAmount)}</div>
+                            ${c.priceRose ? `<div class="text-[10px] font-bold text-rose-500 tabular-nums mt-0.5" title="İlk aya göre son ay ortalaması">Zam: %${c.changePct} • ${formatMoneyPlain(c.firstAmount)} → ${formatMoneyPlain(c.latestAmount)}</div>` : ''}
                           </div>
                         </div>
                         <button type="button" data-dismiss-rec="${escapeHtml(c.key)}" class="icon-del-btn shrink-0" title="Öneriyi Gizle"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                       </div>
-                      <div class="flex items-center justify-between pt-1.5 border-t border-subtle">
+                      <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-subtle">
                         <span class="text-[10px] text-muted tabular-nums">Yıllık ~${formatMoney(c.yearly)}</span>
-                        <button type="button" data-add-rec-sub="${escapeHtml(c.key)}" data-rec-mid="${escapeHtml(c.merchantId)}" data-rec-title="${escapeHtml(c.title)}" data-rec-amt="${c.avgAmount}" data-rec-day="${c.dueDay}" class="px-2.5 py-1 rounded-lg btn-accent text-[10px] font-semibold">Aboneliğe Ekle</button>
+                        <button type="button" data-add-rec-sub="${escapeHtml(c.key)}" data-rec-mid="${escapeHtml(c.merchantId)}" data-rec-title="${escapeHtml(c.title)}" data-rec-amt="${c.recommendedAmount}" data-rec-day="${c.dueDay}" class="px-2.5 py-1 rounded-lg btn-accent text-[10px] font-semibold shrink-0">Aboneliğe Ekle</button>
                       </div>
                     </div>
                   `).join('')}
@@ -21580,24 +22068,44 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
                     </div>
                   </div>
                   <p class="text-[11px] text-muted mb-3">Aylık: <strong class="text-accent tabular-nums">${formatMoney(activeSubMonthly)}</strong> • Yıllık: <strong class="tabular-nums">${formatMoney(activeSubYearly)}</strong></p>
+                  ${subPriceAlerts.length ? `
+                    <div id="subPriceAlertStrip" class="mb-3 space-y-1.5 max-h-56 overflow-y-auto pr-1" role="status" aria-live="polite">
+                      ${subPriceAlerts.map(a => `
+                        <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 space-y-1.5">
+                          <div class="text-[11px] leading-snug">
+                            <strong>${escapeHtml(a.title)}</strong> zamlandı: <span class="tabular-nums">${formatMoneyPlain(a.previousAmount)} → ${formatMoneyPlain(a.latestAmount)}</span>
+                            <span class="font-bold text-rose-500 tabular-nums">(+%${a.changePct})</span>
+                            <span class="block text-[10px] text-muted tabular-nums">Yıllık ek maliyet ~${formatMoneyPlain(a.yearlyDiff)}</span>
+                          </div>
+                          <button type="button" data-apply-sub-amt="${escapeHtml(a.subscriptionId)}" data-apply-sub-new="${a.latestAmount}" class="min-h-[32px] px-2.5 py-1 rounded-lg surface-elevated border border-subtle hover:border-[var(--accent)] text-[10px] font-bold text-accent transition">Yeni tutarı işle</button>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : ''}
                   <div class="space-y-2.5 max-h-64 overflow-y-auto pr-1">
                     ${subs.length === 0 ? `<div class="p-4 rounded-2xl surface-elevated text-center text-xs text-muted">Henüz kayıtlı dijital aboneliğin yok. Yukarıdan yeni abonelik ekleyebilirsin.</div>` : (() => {
                       const curMKey = getMonthKey(selectedYear, selectedMonth);
                       return subs.map(sub => {
                         const sLow = (sub.title || '').toLocaleLowerCase('tr-TR');
                         const isPaidThisMonth = (sub.paidMonths || []).includes(curMKey) || (state.transactions || []).some(t => t.date && t.date.startsWith(curMKey) && (t.subId === sub.id || (t.title || '').toLocaleLowerCase('tr-TR') === sLow));
+                        const priceAlert = subPriceAlertById.get(String(sub.id));
+                        const safeSubId = escapeHtml(String(sub.id == null ? '' : sub.id));
+                        const dueDayNum = Number(sub.dueDay);
+                        const safeSubDueDay = String(Number.isFinite(dueDayNum) && dueDayNum >= 1 ? Math.min(31, Math.round(dueDayNum)) : 15);
+                        const safeSubAmount = Number.isFinite(Number(sub.amount)) ? Math.max(0, Number(sub.amount)) : 0;
                         return `
                       <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 p-3 rounded-2xl surface-elevated ${sub.active ? '' : 'opacity-50'}">
                         <div class="flex items-center gap-2.5 min-w-0">
                           ${renderMerchantBadge(sub, 'refresh', 'w-9 h-9')}
                           <div class="min-w-0">
                             <div class="text-xs font-bold truncate">${escapeHtml(sub.title)}</div>
+                            ${priceAlert ? `<div class="text-[10px] font-bold text-rose-500 tabular-nums mt-0.5" title="Son iki ayın ödemesi karşılaştırıldı">Zam: ${formatMoneyPlain(priceAlert.previousAmount)} → ${formatMoneyPlain(priceAlert.latestAmount)} (+%${priceAlert.changePct})</div>` : ''}
                             <div class="inline-flex items-center gap-1.5 text-[11px] text-muted mt-1">
                               <span>Ayın</span>
                               <span class="bp-stepper" title="Ödeme gününü tek tıkla veya yazarak değiştir (1-31)">
-                                <button type="button" data-step-sub-day="${sub.id}" data-step-delta="-1" class="bp-stepper-btn" aria-label="Önceki gün"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 12h12"/></svg></button>
-                                <input data-edit-sub-day="${sub.id}" type="number" inputmode="numeric" min="1" max="31" value="${sub.dueDay || 15}" class="bp-stepper-val" />
-                                <button type="button" data-step-sub-day="${sub.id}" data-step-delta="1" class="bp-stepper-btn" aria-label="Sonraki gün"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 6v12M6 12h12"/></svg></button>
+                                <button type="button" data-step-sub-day="${safeSubId}" data-step-delta="-1" class="bp-stepper-btn" aria-label="Önceki gün"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 12h12"/></svg></button>
+                                <input data-edit-sub-day="${safeSubId}" type="number" inputmode="numeric" min="1" max="31" value="${safeSubDueDay}" class="bp-stepper-val" />
+                                <button type="button" data-step-sub-day="${safeSubId}" data-step-delta="1" class="bp-stepper-btn" aria-label="Sonraki gün"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" d="M12 6v12M6 12h12"/></svg></button>
                               </span>
                               <span>. günü</span>
                             </div>
@@ -21605,12 +22113,12 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0 ml-auto">
                           <label class="inline-flex items-center gap-1 px-2 py-1 rounded-lg field-input" title="Abonelik ücretini satır içi güncelle">
-                            <input data-edit-sub-amt="${sub.id}" type="number" step="0.01" min="1" value="${Number(sub.amount || 0).toFixed(2)}" class="w-16 bg-transparent text-xs font-bold text-right tabular-nums money-blur focus:outline-none" />
+                            <input data-edit-sub-amt="${safeSubId}" type="number" step="0.01" min="1" value="${safeSubAmount.toFixed(2)}" class="w-16 bg-transparent text-xs font-bold text-right tabular-nums money-blur focus:outline-none" />
                             <span class="text-[11px] font-bold text-muted select-none">${state.settings.currency || '₺'}</span>
                           </label>
-                          ${sub.active ? `<button type="button" data-pay-sub-merch="${sub.id}" class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${isPaidThisMonth ? 'bg-emerald-500/20 text-emerald-500' : 'btn-accent'}" title="${isPaidThisMonth ? 'Bu ay ödendi — geri almak için tıkla' : 'Bu ayın giderlerine tek tıkla işle'}">${isPaidThisMonth ? 'Ödendi ✓' : 'Öde'}</button>` : ''}
-                          <button data-toggle-sub="${sub.id}" class="px-2 py-1 rounded-lg text-[10px] font-bold ${sub.active ? 'bg-emerald-500/15 text-emerald-500' : 'surface-elevated text-muted'}" title="Aboneliği aktif et / durdur">${sub.active ? 'Aktif' : 'Durdu'}</button>
-                          <button data-del-sub="${sub.id}" class="icon-del-btn shrink-0"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
+                          ${sub.active ? `<button type="button" data-pay-sub-merch="${safeSubId}" class="px-2 py-1 rounded-lg text-[10px] font-bold transition ${isPaidThisMonth ? 'bg-emerald-500/20 text-emerald-500' : 'btn-accent'}" title="${isPaidThisMonth ? 'Bu ay ödendi — geri almak için tıkla' : 'Bu ayın giderlerine tek tıkla işle'}">${isPaidThisMonth ? 'Ödendi ✓' : 'Öde'}</button>` : ''}
+                          <button data-toggle-sub="${safeSubId}" class="px-2 py-1 rounded-lg text-[10px] font-bold ${sub.active ? 'bg-emerald-500/15 text-emerald-500' : 'surface-elevated text-muted'}" title="Aboneliği aktif et / durdur">${sub.active ? 'Aktif' : 'Durdu'}</button>
+                          <button data-del-sub="${safeSubId}" class="icon-del-btn shrink-0"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></button>
                         </div>
                       </div>
                     `;
@@ -22100,6 +22608,20 @@ function getFastIncomeChipsForPersona(personaId, profileId) {
               });
               renderApp();
             }
+          });
+        });
+        container.querySelectorAll('[data-apply-sub-amt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const s = (state.subscriptions || []).find(x => x.id === btn.dataset.applySubAmt);
+            const nextAmt = Number(btn.dataset.applySubNew);
+            if (!s || !Number.isFinite(nextAmt) || nextAmt <= 0) return;
+            const prevAmt = Number(s.amount) || 0;
+            s.amount = nextAmt;
+            saveState();
+            showToast(`${s.title} ücreti ${formatMoneyPlain(nextAmt)} olarak güncellendi`, 'success', () => {
+              s.amount = prevAmt; saveState(); renderApp(); showToast('Abonelik ücreti geri alındı');
+            });
+            renderApp();
           });
         });
         container.querySelectorAll('[data-toggle-sub]').forEach(btn => {

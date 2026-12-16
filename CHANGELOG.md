@@ -5,6 +5,15 @@
 
 ---
 
+## Sadelik güncellemesi — 16 Aralık 2026
+
+- **Sade Mod artık gerçekten sade:** Sade Mod açıkken Genel Bakış ekranındaki "Bütçeler" halkaları ve "Ay özeti" karşılaştırma tablosu artık tek bir kapalı "Ayrıntılar" başlığı (Bütçeler ve ay karşılaştırması) altında geliyor; istersen dokunup açabilirsin. Üstteki günlük harcama payı, yaklaşan ödemeler ve varsa hedef kumbarası görünür kalıyor. Böylece emekli veya genç gibi sade kullanımı seçen kişilerin ekranı kısalıyor.
+- **Tekrarlayan harcamalarda zam etiketi:** Markalar & Abonelikler ekranında birden fazla ayda tekrar eden bir harcamanın son ay ortalaması ilk aya göre yüzde 3 ve en az 1 TL artmışsa kartta "Zam: %X" etiketi ile ilk ve son tutar gösteriliyor. "Aboneliğe Ekle" önerisi de artık son ay tutarını kullanıyor.
+- **Kayıtlı aboneliklerde zam uyarısı:** Aktif aboneliklerde son iki ayın ödemesi karşılaştırılıyor; son ay önceki aya göre yüzde 3 ve en az 1 TL yüksekse "Zam" uyarısı önceki ve son tutarı, yüzdeyi ve yıllık ek maliyeti gösteriyor. "Yeni tutarı işle" düğmesiyle abonelik tutarı güncellenebiliyor ve bu işlem geri alınabiliyor.
+- **Bağımsız hesaplama ve yeni testler:** Bu hesaplamalar uygulamanın içindeki yeni ve bağımsız bir yardımcı modülde (kendi başına çalışabilen küçük bir parça) toplandı; yeni davranışlar otomatik testlerle doğrulanıyor; mevcut 53 kontrol korunup yeni testle birlikte toplam 54/54 kontrole çıkılıyor. Sürüm numarası 8.0.0 olarak aynı kalıyor.
+
+---
+
 ## Açık kaynak dağıtımı · 15 Aralık 2026
 
 - [Tanıtım sayfası](https://treapertr.github.io/Vardenk/) ev bütçesiyle dükkân kasasını iki geri alınabilir örnekle anlatıyor. Beş bilgisayar görünümü ve altı telefon modu, uygulamanın örnek kayıtlarıyla gösteriliyor.

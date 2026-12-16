@@ -8,7 +8,7 @@ tekrar etmez. Her göreve başlamadan önce kök `AGENTS.md` dosyasını eksiksi
 1. Vardenk proje kökünü, etkin dalı ve
    bekleyen dosya durumunu salt okunur denetle; başka oturumun işini ezme.
 2. Proje belgelerine rollerine göre başvur (aktif sürüm: `v8.0.0`, Android
-   `versionCode 27`, QA `53/53` + `qa:ui-audit` `32/32` `warningsCount=0` +
+   `versionCode 27`, QA `54/54` + `qa:ui-audit` `32/32` `warningsCount=0` +
    geniş `qa:e2e` + `22/22` Android JUnit):
    - **Tarayıcı Destek Politikası (Browser Support Policy):** Hedef çalışma
      zamanları **Electron 45 (Chromium `>= 136`)**, **Android System WebView
@@ -22,7 +22,7 @@ tekrar etmez. Her göreve başlamadan önce kök `AGENTS.md` dosyasını eksiksi
      `color-mix(in oklab, ...)` kullanılır.
    - `AGENTS.md`: evrensel çalışma kuralları, Tarayıcı Destek Politikası,
      **`v8.0.0` "Herkes İçin 2026 — Evrensel Erişim & Modern Çekirdek"**
-     (`src/core/vardenk-{intl,store,xlsx,personas}.mjs`, `scripts/sync-core-modules.mjs`
+     (`src/core/vardenk-{intl,store,xlsx,personas,insights}.mjs`, `scripts/sync-core-modules.mjs`
      `npm run build:core`, gerçek ECMA-376 `.xlsx` dışa aktarımı, dinamik göreli
      tarihler, 6 Türkçe uyarlanabilir persona — Bireysel/Esnaf/Ev Ekonomisi/
      Emekli 65+/Üniversiteli/Genç, WCAG AAA `fontScale` `normal/large/xlarge`,
@@ -83,7 +83,7 @@ tekrar etmez. Her göreve başlamadan önce kök `AGENTS.md` dosyasını eksiksi
    - `README.md`: kurulum, kullanım özeti, `Vardenk-Setup-8.0.0.exe` /
      `Vardenk-8.0.0-Portable.exe` / `Vardenk-Store-8.0.0-x64.appx`, Winget,
      Android APK/AAB, `build:core`, `pc:msix`, `pc:store-assets`, `build:site`,
-     `relay:start`, `build:css`, `pc:cert:status`, `qa:verify` (`53/53`),
+     `relay:start`, `build:css`, `pc:cert:status`, `qa:verify` (`54/54`),
      `qa:ui-audit` (`32/32`, `warningsCount=0`) ve `qa:e2e` komutları.
    - `docs/PRIVACY_POLICY.md`: Türkçe + İngilizce gizlilik politikası
      (`web-mobile/privacy.html` ve `#privacyPolicyModal` ile uyumlu;
@@ -102,7 +102,7 @@ tekrar etmez. Her göreve başlamadan önce kök `AGENTS.md` dosyasını eksiksi
    `npm run build:site`) ile üret.
 4. `git add -A` kullanma; `*.jks`, `*.keystore`, `android/local.properties`,
    `.env*` ve GitHub tokenlarını asla sahneleme veya commit etme.
-5. Her derleme veya `git push` öncesinde `npm run qa:verify` (`53/53`) çalıştır;
+5. Her derleme veya `git push` öncesinde `npm run qa:verify` (`54/54`) çalıştır;
    arayüz veya kalıcılık değişikliklerinde `npm run qa:ui-audit` (`warningsCount=0`)
    ve `npm run qa:e2e` doğrula.
 

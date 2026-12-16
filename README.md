@@ -25,6 +25,14 @@ Uygulama ekranları Vardenk 8.0.0’ın kendi örnek kayıtlarıyla alındı. Ge
 
 **Kayıtların cihazında tutulur.** Başlamak için banka bağlantısı veya üyelik gerekmez. Çevrimiçi fiyat sorguları, güncellemeler ve isteğe bağlı eşitleme ağ erişimi kullanabilir. Cihaz değiştirmeden veya tarayıcı verilerini temizlemeden önce bir `.vardenk` yedeği al.
 
+## Son güncelleme (16 Aralık 2026)
+
+Vardenk 8.0.0 hattına eklenen sadeleştirmeler:
+
+- **Sade Mod artık gerçekten sade:** Sade Mod açıkken Genel Bakış ekranındaki "Bütçeler" halkaları ve "Ay özeti" karşılaştırma tablosu tek bir kapalı "Ayrıntılar" başlığı altında durur; istersen dokunup açarsın. Üstte günlük harcama payı, yaklaşan ödemeler ve varsa hedef kumbarası görünür kalır.
+- **Tekrarlayan harcamalarda zam etiketi:** Markalar & Abonelikler ekranında birden fazla ayda tekrar eden bir harcama ilk aya göre yüzde 3 ve en az 1 TL artmışsa kartta "Zam: %X" etiketiyle ilk ve son tutar gösterilir; "Aboneliğe Ekle" önerisi son ay tutarını kullanır.
+- **Kayıtlı aboneliklerde zam uyarısı:** Son ay önceki aya göre yüzde 3 ve en az 1 TL yüksekse "Zam" uyarısı önceki ve son tutarı, yüzdeyi ve yıllık ek maliyeti gösterir. "Yeni tutarı işle" düğmesiyle tutarı güncelleyebilir, istersen geri alabilirsin.
+
 ## Bilgisayarında dene
 
 Yukarıdaki tanıtım, yalnızca örneklerle çalışır. Tam uygulamanın **kaynak kodu** bu depoda. Hazır bir kurulum dosyası veya uygulama mağazası yayını bulunmuyor.
@@ -87,7 +95,7 @@ Android ve masaüstü sürümleri aynı uygulama kaynağını kullanır. Önceki
 
 | Katman | Kullanılan Teknolojiler | Açıklama |
 | --- | --- | --- |
-| Ön Yüz / Arayüz & Web PWA | **HTML5, CSS3 (`@layer`, Popover API), Vanilla JavaScript (ES2023 Modüler Çekirdek `src/core/`), Derleme Zamanı Tailwind CSS (`vendor/app-tailwind.css`), Chart.js, Yerel Değişken `.woff2` (`Plus Jakarta Sans` + `Inter`), 5 3B Studio `.webp` & `site/` PWA Portalı** | 12 modüllü mat **"Zümrüt Banka 2026"** + **`v8.0.0` "Herkes İçin 2026 — Evrensel Erişim & Modern Çekirdek"** (`src/core/vardenk-{intl,store,xlsx,personas}.mjs`, `npm run build:core`, gerçek ECMA-376 `.xlsx`, dinamik göreli tarihler, 6 uyarlanabilir Türkçe persona, WCAG AAA `fontScale` `normal/large/xlarge`, `48px` dokunma hedefleri, CSS `@layer`, `VardenkStore` + `AbortController`, `VardenkIntl`, Popover API, `#v8SafeSpendHero`, `#v8ShopActionBar`, `#v8UpcomingBillsCard`, `#v8ActiveGoalDashCard`, Ortak Böl, Çeyrek Altın) + **`v7.0.0` "Tek Bakışta Sade Finans"** (4+1 sakin gezinme, 3 öğeli üst bar + `#profileToolsDrawer`, `#v7PendingNotifBar`, `#v7SpendPaceCard`, `#v7BudgetRingsRail`, `#v7MonthSummaryCard`, 2 dokunuşta `#txFastSheet`, kaydırılabilir `#v7CardCarousel`, birleşik `Birikim`/`Hedefler` + `#v7GoalSheetModal`, 7. tema `indigo`) + **`v6.0.0` A-Z Modern Web Platformu** (`color-mix(in oklab, ...)`, `light-dark(...)`, `#cardsSubTabs`, `.bp-disclosure`, `VardenkA11yFormSync`, `yieldToMain`, `forced-colors`, `COOP`/`CORP`/`HSTS`/`form-action 'self'`), `100` satır sayfalama, `VardenkSqlEngine`, `PBKDF2` PIN + DEK/kurtarma E2EE, 8 sayfalı gerçek `.xlsx` Excel |
+| Ön Yüz / Arayüz & Web PWA | **HTML5, CSS3 (`@layer`, Popover API), Vanilla JavaScript (ES2023 Modüler Çekirdek `src/core/`), Derleme Zamanı Tailwind CSS (`vendor/app-tailwind.css`), Chart.js, Yerel Değişken `.woff2` (`Plus Jakarta Sans` + `Inter`), 5 3B Studio `.webp` & `site/` PWA Portalı** | 12 modüllü mat **"Zümrüt Banka 2026"** + **`v8.0.0` "Herkes İçin 2026 — Evrensel Erişim & Modern Çekirdek"** (`src/core/vardenk-{intl,store,xlsx,personas,insights}.mjs`, `npm run build:core`, gerçek ECMA-376 `.xlsx`, dinamik göreli tarihler, 6 uyarlanabilir Türkçe persona, WCAG AAA `fontScale` `normal/large/xlarge`, `48px` dokunma hedefleri, CSS `@layer`, `VardenkStore` + `AbortController`, `VardenkIntl`, Popover API, `#v8SafeSpendHero`, `#v8ShopActionBar`, `#v8UpcomingBillsCard`, `#v8ActiveGoalDashCard`, Ortak Böl, Çeyrek Altın) + **`v7.0.0` "Tek Bakışta Sade Finans"** (4+1 sakin gezinme, 3 öğeli üst bar + `#profileToolsDrawer`, `#v7PendingNotifBar`, `#v7SpendPaceCard`, `#v7BudgetRingsRail`, `#v7MonthSummaryCard`, 2 dokunuşta `#txFastSheet`, kaydırılabilir `#v7CardCarousel`, birleşik `Birikim`/`Hedefler` + `#v7GoalSheetModal`, 7. tema `indigo`) + **`v6.0.0` A-Z Modern Web Platformu** (`color-mix(in oklab, ...)`, `light-dark(...)`, `#cardsSubTabs`, `.bp-disclosure`, `VardenkA11yFormSync`, `yieldToMain`, `forced-colors`, `COOP`/`CORP`/`HSTS`/`form-action 'self'`), `100` satır sayfalama, `VardenkSqlEngine`, `PBKDF2` PIN + DEK/kurtarma E2EE, 8 sayfalı gerçek `.xlsx` Excel |
 | Masaüstü (Windows `.exe` / Store `.appx` / macOS / Linux) | **Electron 45 + Node.js 24 (`node:sqlite` WAL + FTS5) + electron-builder (`win`/`appx`/`mac`/`linux`) + Winget** | `Vardenk-Setup-8.0.0.exe` / `Vardenk-8.0.0-Portable.exe` / `$0` Microsoft Store `Vardenk-Store-8.0.0-x64.appx` (`electron-builder.store.yml`, `npm run pc:msix`, `windows-msix.yml`), `scripts/sign-windows.mjs --diagnose` + `AZURE_SIGN_*`, `packaging/winget/` Manifest `1.6.0`, `mac` (`dmg`) & `linux` (`AppImage`/`deb`), `autoHideMenuBar: true`, `#F6F8FA`/`#090B10`/`#0A0B10`, async OS `safeStorage`, CSP + `COOP`/`CORP`/`Permissions-Policy`, fail-closed çoklu checksum (`SHA256SUMS.txt` öncelikli) tam `.exe` güncelleyici (+ release metadata `.blockmap`/`latest.yml`), `profile_id` + artımlı `desktop/sqlite-db.cjs`, izole `vardenk-ui-audit` (`warningsCount=0`), Aynı Wi-Fi LAN Sync (`scripts/pc-server.mjs`), `Belgelerim/Vardenk-Yedekler` |
 | Android Mobil Uygulama | **Capacitor 7 + Kotlin 2.0 (Android SDK 35, `SQLiteOpenHelper` WAL + FTS4)** | Yerleşik artımlı `VardenkSqliteStore.kt` (`v1->v2` + `profile_id` + `snapshots` + güvenli FTS4), KeyStore `AES/GCM` + `BackgroundPushPolicy`, arka plan `ExifInterface`/cache-file `ACTION_SEND`, Zümrüt Banka 2026 sabit `dp` `autoSize` `2x1` + `4x2` widget'lar, `unlockAndRun` `TileService`, Android 15 IME, izinsiz `MediaStore.Downloads`, Fastlane `tr-TR`/`en-US` metadata (`changelogs/27.txt`), `22/22` JUnit testi, Play Protect uyumlu `standard` / tam `full` |
 | Sıfır-Bilgi Relay, Yerel DB & Kasa | **`cloud-relay/` (Saf Node.js 24 `node:sqlite` & Cloudflare Workers/KV) + `vardenk_ledger.db` (`SQLite` FTS5/FTS4) + `VardenkLocalDB` (`vardenk_db_v1`, `receipt_blobs`) + `.vardenk` + 3 Katmanlı Kasa** | Harici bağımlılıksız Sıfır-Bilgi Relay (`422` düz metin engeli, `ETag` `304`/`409`, Docker + Cloudflare Workers), 10.000+ satır milisaniye tam metin arama, Masaüstü/Android artımlı kayıt, yerel fiş fotoğrafları, 20 anlık görüntü, `Belgelerim`/`İndirilenler/Vardenk-Yedekler` |
@@ -109,7 +117,7 @@ dosyalarına bakabilirsiniz.
 ## Öne Çıkan Özellikler
 
 - **"Herkes İçin 2026" — 6 Uyarlanabilir Türkçe Mod, Evrensel Erişim, Gerçek `.xlsx` & Modern ES2023 Çekirdek (`v8.0.0`):**
-  4 bağımsız, sıfır bağımlılıklı ES2023 çekirdek modülü (`src/core/vardenk-{intl,store,xlsx,personas}.mjs`
+  5 bağımsız, sıfır bağımlılıklı ES2023 çekirdek modülü (`src/core/vardenk-{intl,store,xlsx,personas,insights}.mjs`
   -> `scripts/sync-core-modules.mjs` ile tek kaynak `kisisel_muhasebe.html` içine
   gömülü), **gerçek ECMA-376 OOXML `.xlsx` Excel dışa aktarımı**
   (`Vardenk-Finans-Raporu-<YYYY-MM>.xlsx`), dinamik göreli örnek tarihler (sıfır
@@ -122,7 +130,7 @@ dosyalarına bakabilirsiniz.
   `xlarge`), `48px` dokunma hedefleri, kişiye uyarlanan Özet (`#v8SafeSpendHero`,
   `#v8ShopActionBar`, `#v8UpcomingBillsCard`, `#v8ActiveGoalDashCard`), satır
   içi **Ortak Böl** (`Tek | /2 | /3 | /4` + otomatik alacak), **Çeyrek Altın**
-  ve sade günlük Türkçe temizliği sunar (`versionCode 27`, `53/53` QA, `22/22`
+  ve sade günlük Türkçe temizliği sunar (`versionCode 27`, `54/54` QA, `22/22`
   Android JUnit).
 - **"Tek Bakışta Sade Finans" — 4+1 Sakin Gezinme, Harcama Hızı, 2 Dokunuşta Kayıt, Kart Karuseli, Birikim/Hedefler & 7. Tema "Gece İndigo" (`v7.0.0`):**
   Mobil alt çubuk (`#mobileBottomNav`) ve ince yan menü **4+1** sakin yapıya
@@ -547,7 +555,7 @@ npm run sync:web
 # Herkese açık web sitesi + /app/ PWA çıktısını derle ve çevrimdışı bütünlüğünü doğrula
 npm run build:site
 
-# Tüm sözdizimi, güvenlik, DEX, "Herkes İçin 2026" (v8.0.0 — src/core, .xlsx, 6 persona, @layer, WCAG AAA fontScale), "Tek Bakışta Sade Finans" (v7.0.0), A-Z Modern Web Platformu (v6.0.0), Cloud Relay, LAN Sync, .vardenk, 3B WebP/.woff2, Garanti x Papara Hesap Hareketleri, Sade Alım Kontrolü, Store MSIX/SAC, SQLite 10k benchmark ve sanal tarayıcı testlerini çalıştır (53/53)
+# Tüm sözdizimi, güvenlik, DEX, "Herkes İçin 2026" (v8.0.0 — src/core, .xlsx, 6 persona, @layer, WCAG AAA fontScale), "Tek Bakışta Sade Finans" (v7.0.0), A-Z Modern Web Platformu (v6.0.0), Cloud Relay, LAN Sync, .vardenk, 3B WebP/.woff2, Garanti x Papara Hesap Hareketleri, Sade Alım Kontrolü, Store MSIX/SAC, SQLite 10k benchmark ve sanal tarayıcı testlerini çalıştır (54/54)
 npm run qa:verify
 
 # İzole vardenk-ui-audit oturumunda gerçek Chromium (390x844 mobil + 1440x900 masaüstü) 32/32 görünüm, 0px taşma ve warningsCount=0 denetimi
@@ -586,7 +594,7 @@ npm run qa:e2e
 - `vendor/` — Tamamen çevrimdışı yerel kütüphaneler, derleme zamanı `@layer tailwind` `app-tailwind.css` ve gerçek yerel değişken `.woff2` yazı tipleri (`fonts/*.woff2`, `fonts.css`; Chart.js, QRCode, jsQR)
 - `scripts/` — `sync-core-modules.mjs`, `build-css.mjs`, `build-tailwind.mjs`, `build-public-site.mjs`, `optimize-visual-assets.mjs`, `sync-web.mjs`, `run-ui-audit.mjs`, `run-e2e-audit.mjs`, `build-desktop.mjs`, `build-msix.mjs`, `generate-store-assets.mjs`, `desktop-after-pack.cjs`, `sign-windows.mjs`, `setup-local-signing-cert.mjs`, `pc-server.mjs`, `install-pc-shortcut.mjs`, `build-apk.mjs`, `generate-icons.mjs`
 - `android/` — Capacitor 7 Android projesi (`src/main` `VardenkSqliteStore.kt` + KeyStore/`BackgroundPushPolicy` + arka plan `ExifInterface`/cache-file `ACTION_SEND` + Zümrüt Banka 2026 widget + `TileService`, DEX-temiz `src/standard`, `src/full`, `src/test/VardenkUnitTests.kt` `22/22` test)
-- `tests/qa-verify.mjs` — Uçtan uca statik, güvenlik, DEX, "Herkes İçin 2026" (`v8.0.0`), "Tek Bakışta Sade Finans" (`v7.0.0`), A-Z Modern Web Platformu (`v6.0.0`), Cloud Relay, LAN Sync, `.vardenk`, Garanti x Papara Hesap Hareketleri, Sade Alım Kontrolü, Windows Store MSIX/SAC, Adım Adım Sihirbazlar, Zümrüt Banka 2026, SQLite 10.000 satır benchmark ve sanal tarayıcı doğrulama paketi (`53/53`)
+- `tests/qa-verify.mjs` — Uçtan uca statik, güvenlik, DEX, "Herkes İçin 2026" (`v8.0.0`), "Tek Bakışta Sade Finans" (`v7.0.0`), A-Z Modern Web Platformu (`v6.0.0`), Cloud Relay, LAN Sync, `.vardenk`, Garanti x Papara Hesap Hareketleri, Sade Alım Kontrolü, Windows Store MSIX/SAC, Adım Adım Sihirbazlar, Zümrüt Banka 2026, SQLite 10.000 satır benchmark ve sanal tarayıcı doğrulama paketi (`54/54`)
 
 ---
 

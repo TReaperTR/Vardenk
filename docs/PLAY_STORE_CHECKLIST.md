@@ -84,7 +84,7 @@ Google Play Console yeni uygulamalarda `.apk` değil `src/full` kaynak seti
 
 Yayın paketini almadan önce sırasıyla çalıştırın:
 
-1. Kalite, JUnit (`22/22`), izole UI (`32/32`, `warningsCount=0`), web portalı ve geniş Electron 45 E2E doğrulamalarını geçin (`53/53` + JUnit `22/22` + E2E):
+1. Kalite, JUnit (`22/22`), izole UI (`32/32`, `warningsCount=0`), web portalı ve geniş Electron 45 E2E doğrulamalarını geçin (`54/54` + JUnit `22/22` + E2E):
    ```bash
    npm run qa:verify
    npm run qa:ui-audit

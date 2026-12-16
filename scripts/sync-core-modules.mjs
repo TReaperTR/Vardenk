@@ -13,7 +13,8 @@ export const CORE_MODULE_SPECS = [
   { file: 'vardenk-intl.mjs', globalName: 'VardenkIntl' },
   { file: 'vardenk-store.mjs', globalName: 'VardenkStore' },
   { file: 'vardenk-xlsx.mjs', globalName: 'VardenkXlsx' },
-  { file: 'vardenk-personas.mjs', globalName: 'VardenkPersonas' }
+  { file: 'vardenk-personas.mjs', globalName: 'VardenkPersonas' },
+  { file: 'vardenk-insights.mjs', globalName: 'VardenkInsights' }
 ];
 
 export const CORE_START_MARKER = '<!-- VARDENK_CORE_MODULES_START -->';
@@ -79,7 +80,7 @@ export function buildCoreBundleJs(options = {}) {
   // Syntax verification with vm.Script
   const compiled = new vm.Script(bundleJs, { filename: 'vardenk-core-modules.bundle.js' });
 
-  // Runtime sandbox smoke check to confirm all 4 globals attach cleanly
+  // Runtime sandbox smoke check to confirm all core globals attach cleanly
   const sandbox = {
     Intl,
     Map,

@@ -109,7 +109,7 @@ uzun vadeli plan `docs/ROADMAP.md` içindedir.
     `#txFastCategoryList`, kaydırılabilir `#v7CardCarousel` +
     `#v7SelectedCardPanel`, birleşik `Birikim`/`Hedefler` + `state.savingsGoals`
     + `#v7GoalSheetModal`, 7. tema `indigo`) ve **`v8.0.0` "Herkes İçin 2026 —
-    Evrensel Erişim & Modern Çekirdek"** (`src/core/vardenk-{intl,store,xlsx,personas}.mjs`
+    Evrensel Erişim & Modern Çekirdek"** (`src/core/vardenk-{intl,store,xlsx,personas,insights}.mjs`
     + `scripts/sync-core-modules.mjs` `npm run build:core`, gerçek ECMA-376
     `.xlsx` dışa aktarımı, dinamik göreli tarihler, 6 uyarlanabilir Türkçe
     persona `personal|business|family|retiree|student|teen`, CSS `@layer`
@@ -328,15 +328,18 @@ npm run android:apk:release
 
 Tüm ayrıntılı bileşen ve dosya haritası `docs/TECH_STACK_AND_ARCHITECTURE.md`,
 `docs/PUBLIC_LAUNCH_ARCHITECTURE.md` ve `docs/WINDOWS_SECURITY_AND_SIGNING.md`
-içindedir. Aktif sürüm `v8.0.0` (`versionCode 27`, QA `53/53` + `qa:ui-audit`
+içindedir. Aktif sürüm `v8.0.0` (`versionCode 27`, QA `54/54` + `qa:ui-audit`
 `32/32` `warningsCount=0` + geniş Electron 45 `qa:e2e` + `22/22` Android JUnit;
 Tarayıcı Destek Politikası: Electron 45 Chromium `>= 136`, Android WebView
 `>= 120`, Baseline Widely Available + sıfır-CDN yedeğiyle Newly Available):
-ana arayüz `kisisel_muhasebe.html` + `src/core/vardenk-{intl,store,xlsx,personas}.mjs`
+ana arayüz `kisisel_muhasebe.html` + `src/core/vardenk-{intl,store,xlsx,personas,insights}.mjs`
 (**`v8.0.0` "Herkes İçin 2026 — Evrensel Erişim & Modern Çekirdek"** —
 `scripts/sync-core-modules.mjs` `npm run build:core` IIFE enjeksiyonu,
 `VardenkIntl` önbellekli `Intl.*`, `VardenkStore` `signal`/`computed`/`effect`
 + `AbortController` `createViewScope()`, saf ECMA-376 `.xlsx` `VardenkXlsx`,
+`VardenkInsights` (16 Aralık 2026: tekrarlayan harcama grupları + abonelik zam uyarıları;
+Sade Mod'da `#v8SimpleDetailsDisclosure` kapalı "Ayrıntılar" başlığı ve Markalar &
+Abonelikler ekranında `#subPriceAlertStrip`),
 `VardenkPersonas` 6 uyarlanabilir Türkçe mod `personal|business|family|retiree|student|teen`
 + dinamik göreli tarihler `createRelativeDates()` + orantılı bütçe ölçekleme,
 CSS `@layer` `reset..overrides`, WCAG AAA 3 seviyeli `fontScale`
